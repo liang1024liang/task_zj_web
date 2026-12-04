@@ -11,7 +11,7 @@ export const doaccountgroup = (params) =>{
 }
 
 export const getwaport = (params) =>{
-    return request({url:'/device/getwaport',method:'post',data:params})
+    return request({url:'/device/getdevicesinfo',method:'post',data:params})
 }
 
 export const doupgroup = (params) =>{

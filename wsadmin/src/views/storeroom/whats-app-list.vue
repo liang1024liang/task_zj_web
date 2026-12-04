@@ -27,7 +27,7 @@
       </div>
       <!-- 筛选条件 -->
       <el-form :inline="true" size="small" class="filter_bar">
-        <el-form-item label="国家">
+        <el-form-item label="筛选国家">
           <el-select v-model="model1.lang" filterable clearable placeholder="请选择" style="width: 230px;">
             <img
               v-if="getFlagUrl(model1.lang)"
@@ -49,8 +49,16 @@
             </el-option-group>
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-input v-model="model1.staff_no" :placeholder="$t('sys_g007')" clearable />
+        <el-form-item label="是否可发送">
+          <el-select v-model="model1.isSend" clearable placeholder="请选择">
+            <el-option
+              v-for="item in sendStatus"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+              :disabled="item.disabled">
+            </el-option>
+          </el-select>
         </el-form-item>
         <el-form-item>
           <el-dropdown trigger="click" @command="(command)=>{handleCommand(2,command)}">
@@ -147,7 +155,7 @@
                       <span class="group_text">{{ item.name }}</span>
                       <span class="group_count">【{{ item.count }}】</span>
                     </div>
-                    <div class="group_icon group_ops">
+                    <div class="group_icon group_ops" v-if="!isFixedGroup(item)">
                       <el-popover :key="idx" v-model="item.visible" placement="top" width="230">
                         <p>
                           <el-input
@@ -320,7 +328,11 @@
                 {{ scope.row.appVersionName || '-' }}
               </template>
             </u-table-column>
-            <u-table-column label="模块版本" prop="moduleVersion" min-width="100" />
+            <u-table-column label="模块版本" prop="moduleVersion" min-width="100">
+              <template slot-scope="scope">
+                 {{ scope.row.moduleVersion || '-' }}
+              </template>
+            </u-table-column>
             <u-table-column label="模块状态" min-width="100" prop="moduleState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,4)">
@@ -344,12 +356,20 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="支持的操作" prop="supportedActions" min-width="100" />
+            <u-table-column label="支持的操作" prop="supportedActions" min-width="100" >
+              <template slot-scope="scope">
+                  <el-tag :type="handleTag(sendStatus, scope.row.isSend)" size="small">
+                    {{ getOptionLabel(sendStatus, scope.row.isSend) }}
+                  </el-tag>
+                </template>
+              </u-table-column>
             <u-table-column label="最近一次掉线时间" prop="disconnectedAtMs" width="180">
               <template slot-scope="scope">
                 {{ getDisconnectTime(scope.row.disconnectedAtMs) }}
               </template>
             </u-table-column>
+
+            isSend
           </u-table>
         </div> 
       </div>
@@ -414,8 +434,8 @@ const createFilterModel = () => ({
   limit: 10,
   total: 0,
   account: '',
-  staff_no: '',
   group_id: '',
+  isSend: '',
   select_sort: 'account',
   onlineState: '',
   screenState: '',
@@ -489,6 +509,12 @@ export default {
         { value: '', label: this.$t('sys_l053') },
         { value: 'ready', label: '可接收指令', type: 'success' },
         { value: 'offline', label: '不可接收指令', type: 'danger' }
+      ]
+    },
+    sendStatus() {
+      return [
+        { value: "send_message", label: '可发送', type: 'success' },
+        { value: "notify", label: '不可发送', type: 'danger' }
       ]
     },
     screenStatus (){
@@ -605,14 +631,21 @@ export default {
     getFlagUrl(code) {
       return getFlagUrl(code);
     },
-    // 掉线时间：后端字段名带 Ms，按毫秒解析；兼容秒级数据
+    // 掉线时间：后端字段名带 Ms，返回的是毫秒时间戳；兼容秒级数据
+    // 没有掉线记录（值为 0 / 空 / 非数字）统一显示 -
     getDisconnectTime(val) {
-      if (!val) return '-';
+      // null / undefined / '' / 0 都没有掉线记录
+      if (val === null || val === undefined) return '-';
+      if (typeof val === 'string' && !val.trim()) return '-';
       const num = Number(val);
-      if (!num) return '-';
-      // 数值明显小于秒级时间戳，说明本身就是毫秒
-      const ms = num < 10000000000 ? num : num * 1000;
-      return this.$baseFun.resetTime(ms) || '-';
+      if (isNaN(num) || !num) return '-';
+      // 10 位是秒级时间戳（1.7e9），13 位是毫秒级时间戳（1.7e12）
+      // 阈值取 1e11：小于它按秒处理，大于它按毫秒处理
+      const ms = num < 100000000000 ? num * 1000 : num;
+      const time = this.$baseFun.resetTime(ms);
+      // 格式化失败或结果为空，都统一显示 -
+      if (!time || typeof time !== 'string' || !time.trim() || time.includes('NaN')) return '-';
+      return time;
     },
     addRemark(row, idx) {
       this.setIpType = idx;
@@ -636,8 +669,8 @@ export default {
         limit: this.model1.limit,
         account: this.model1.account, // 账号
         group_id: this.model1.group_id, // 分组
-        staff_no: this.model1.staff_no, // 席位
-        lang: this.model1.lang // 语言/国家
+        lang: this.model1.lang, // 语言/国家
+        supportedActions: this.model1.isSend // 语言/国家
       }
       // 选“全部”时不传该参数
       if (this.model1.onlineState) {
@@ -657,13 +690,21 @@ export default {
         const filtered = filterMockList(params);
         this.loading = false;
         this.model1.total = filtered.total;
-        this.accountDataList = filtered.list;
+        this.accountDataList = (filtered.list || []).map(item => {
+          item.isSend = !!item.supportedActions && item.supportedActions.includes('send_message') ? 'send_message' : 'notify';
+          return item;
+        });
         return;
       }
       getaccountinfolist(params).then(res => {
         this.loading = false;
         this.model1.total = res.data.total;
-        this.accountDataList = res.data.list || [];
+        this.accountDataList = (res.data.list || []).map(item => {
+          item.isSend = !!item.supportedActions && item.supportedActions.includes('send_message') ? 'send_message' : 'notify';
+          return item;
+        });
+        console.log(this.accountDataList);
+        
       })
     },
     async initNumberGroup() {
@@ -691,10 +732,10 @@ export default {
           this.loadingPort = false;
         }, 500)
         const port = createMockPort();
-        this.allPortList[0].num = port.port_num;
-        this.allPortList[1].num = port.least_num;
-        this.allPortList[2].num = port.account_num;
-        this.allPortList[3].num = port.online_num;
+        this.allPortList[0].num = port.device_num;
+        this.allPortList[1].num = port.online_num;
+        this.allPortList[2].num = port.least_num;
+        this.allPortList[3].num = port.offline_num;
         return;
       }
       getwaport({}).then(res => {
@@ -702,18 +743,23 @@ export default {
           this.loadingPort = false;
         }, 500)
         const port = res.data || '';
-        this.allPortList[0].num = port.port_num;
-        this.allPortList[1].num = port.least_num;
-        this.allPortList[2].num = port.account_num;
-        this.allPortList[3].num = port.online_num;
+        this.allPortList[0].num = port.device_num;
+        this.allPortList[1].num = port.online_num;
+        this.allPortList[2].num = port.least_num;
+        this.allPortList[3].num = port.offline_num;
       })
     },
     editGroup(row, idx) {
       this.type = idx;
       this.group_name = '';
       if (idx == 1) return;
+      if (this.isFixedGroup(row)) return;
       this.groupForm.id = row.id;
       this.group_name = row.name;
+    },
+    // 系统默认分组（未分组）不允许编辑和删除
+    isFixedGroup(item) {
+      return item && item.name === '未分组';
     },
     async addGroup(row, idx) {
       const params = {
@@ -734,6 +780,7 @@ export default {
       successTips(this)
     },
     async delGroup(row) {
+      if (this.isFixedGroup(row)) return;
       const res = await doaccountgroup({ ptype: 3, del_id: [row.id] });
       if (res.code !== 0) return;
       successTips(this)
@@ -762,14 +809,6 @@ export default {
     handleCommand(row, command) {
       this.setIpType = 1;
       this.setIpModel = true;
-    },
-    jumpServeicBtn(row, type) {
-      if (type == 1 && row.staff_no) {
-        this.$router.push({ path: '/chatroom', query: { staff: row.staff_no, alt: row.account }});
-      }
-      if (type == 2 && row.work_id) {
-        this.$router.push({ path: '/counter-list', query: { workId: row.work_id }});
-      }
     },
     submitSetBtn(formName) {
       this.$refs[formName].validate((valid) => {
@@ -1125,8 +1164,7 @@ export default {
     background: linear-gradient(90deg, #409eff, #5b8cff);
     color: #fff;
     border-color: transparent;
-    box-shadow: 0 3px 10px rgba(64, 158, 255, 0.32);
-
+    box-shadow: 0 3px 4px rgba(64, 158, 255, 0.32);
     .left_icon {
       color: #fff;
     }
