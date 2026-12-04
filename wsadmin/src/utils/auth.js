@@ -12,7 +12,15 @@ export function setToken(token) {
 }
 
 export function getUserInfo() {
-  return Cookies.get(UserInfo)?JSON.parse(Cookies.get(UserInfo)):"";
+  const raw = Cookies.get(UserInfo);
+  if (!raw) return '';
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    // cookie 被写坏时不要让整个应用崩在初始化阶段
+    Cookies.remove(UserInfo);
+    return '';
+  }
 }
 
 export function setUserInfo(info) {
@@ -21,4 +29,8 @@ export function setUserInfo(info) {
 
 export function removeToken() {
   return Cookies.remove(TokenKey)
+}
+
+export function removeUserInfo() {
+  return Cookies.remove(UserInfo)
 }

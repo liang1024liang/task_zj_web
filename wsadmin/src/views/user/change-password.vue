@@ -41,7 +41,6 @@
 <script>
 import md5 from "js-md5";
 import { mapGetters } from 'vuex'
-import { removeToken } from '@/utils/auth'
 import { successTips } from "@/utils/index"
 import { doadminuser } from "@/api/permission"
 export default {
@@ -99,8 +98,10 @@ export default {
                         this.isLoading = false;
                         if (res.code != 0) return;
                         successTips(this)
-                        removeToken()
-                        this.$router.push('/login')
+                        // 改密成功后强制重新登录，跟 Navbar 的退出登录走同一套清理逻辑
+                        this.$store.dispatch('user/logout').then(() => {
+                            this.$router.replace('/login').catch(() => location.reload());
+                        })
                     })
                 } else {
                     console.log('error submit!!');

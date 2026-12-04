@@ -101,9 +101,14 @@ export default {
   },
   methods: {
     async logout() {
-      await this.$store.dispatch('user/logout');
-      // this.$router.replace('/login')
-      location.reload();
+      try {
+        // store 内部已做兜底（接口失败也会清本地并 resolve），这里再加一层防止意外
+        await this.$store.dispatch('user/logout');
+      } catch (e) {
+        console.error('logout error:', e);
+      } finally {
+        this.$router.replace('/login').catch(() => location.reload());
+      }
     },
     jumpServeTg(){
       window.open(process.env.VUE_APP_TG,'_blank');

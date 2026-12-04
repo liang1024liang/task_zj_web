@@ -1,6 +1,6 @@
 import { asyncRoutes, constantRoutes } from '@/router'
 import { login, loginout, adminmenu } from '@/api/login'
-import { setToken,getToken,setUserInfo,getUserInfo,removeToken } from '@/utils/auth'
+import { setToken,getToken,setUserInfo,getUserInfo,removeToken,removeUserInfo } from '@/utils/auth'
 import router, { resetRouter } from '@/router'
 
 const state = {
@@ -97,15 +97,20 @@ const actions = {
 
   // user logout
   logout({ commit, state, dispatch }) {
-    return new Promise((resolve, reject) => {
-      loginout({}).then(res => {
-        if(res.code != 0) return;
+    return new Promise((resolve) => {
+      // 无论后端退出接口成功与否，前端都必须能退出登录
+      const clearLocal = () => {
         resetRouter()
+        commit('SET_TOKEN', '')
+        commit('SET_USER_INFO', '')
+        commit('SET_ROLES', [])
         removeToken()
-        resolve()
-      }).catch(error => {
-        reject(error)
-      })
+        removeUserInfo()
+      }
+      loginout({})
+        .then(() => clearLocal())
+        .catch(() => clearLocal())
+        .finally(() => resolve())
     })
   },
 
@@ -115,6 +120,7 @@ const actions = {
       commit('SET_TOKEN', '')
       commit('SET_ROLES', [])
       removeToken()
+      removeUserInfo()
       resolve()
     })
   }

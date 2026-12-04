@@ -21,7 +21,7 @@ module.exports = {
   lintOnSave: false,
   productionSourceMap: false,
   devServer: {
-    port: 8045,
+    port: process.env.VUE_APP_PORT,
     open: false,
     proxy: {
       '/api': {

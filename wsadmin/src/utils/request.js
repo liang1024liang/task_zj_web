@@ -14,8 +14,8 @@ import { getToken } from '@/utils/auth'
  *
  */
 const baseUrl = process.env.NODE_ENV === 'production' ? `${process.env.VUE_APP_BASE_PATH}${process.env.VUE_APP_SERVER_PORT ? ':' + process.env.VUE_APP_SERVER_PORT : ''}` : '/api'
-
-
+console.log(process.env);
+console.log(baseUrl);
 // 创建独立实例，不污染全局 axios
 const service = axios.create({
   baseURL: baseUrl,
