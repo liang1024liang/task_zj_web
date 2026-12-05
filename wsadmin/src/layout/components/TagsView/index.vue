@@ -211,7 +211,7 @@ export default {
       height: 26px;
       line-height: 26px;
       border: 1px solid #d8dce5;
-      color: #495060;
+      color: #1f1f1f;
       background: #fff;
       padding: 0 8px;
       font-size: 12px;
@@ -224,18 +224,21 @@ export default {
         margin-right: 15px;
       }
       &.active {
-        background-color: #42b983;
-        color: #fff;
-        border-color: #42b983;
+        background-color: #e8f1ff;
+        color: #1677ff;
+        border-color: #e8f1ff;
+        /* 选中态前面的小圆点：呼吸灯效果 */
         &::before {
           content: '';
-          background: #fff;
+          background: #1677ff;
           display: inline-block;
           width: 8px;
           height: 8px;
           border-radius: 50%;
           position: relative;
           margin-right: 2px;
+          box-shadow: 0 0 0 0 rgba(22, 119, 255, .6);
+          animation: tag-active-breathe 2.2s ease-in-out infinite;
         }
       }
     }
@@ -286,6 +289,25 @@ export default {
         color: #fff;
       }
     }
+  }
+}
+
+/* 选中标签小圆点呼吸灯动画 */
+@keyframes tag-active-breathe {
+  0% {
+    transform: scale(1);
+    opacity: .95;
+    box-shadow: 0 0 0 0 rgba(22, 119, 255, .35);
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: .7;
+    box-shadow: 0 0 0 3px rgba(22, 119, 255, 0);
+  }
+  100% {
+    transform: scale(1);
+    opacity: .95;
+    box-shadow: 0 0 0 0 rgba(22, 119, 255, 0);
   }
 }
 </style>

@@ -9,20 +9,20 @@ $yellow:#FEC171;
 $panGreen: #30B08F;
 
 // sidebar
-$menuText:rgba(102, 102, 102, 1);
-$menuActiveText:#fff;
-$subMenuActiveText:""; // https://github.com/ElemeFE/element/issues/12951
+$menuText:rgba(51, 54, 57, 1);
+$menuActiveText:#1677FF;
+$subMenuActiveText:#1677FF; // https://github.com/ElemeFE/element/issues/12951
 
 // $menuBg:#304156;
-$menuBg:#F5F8FA;
+$menuBg:#FFFFFF;
 // $menuHover:#263445;
-$menuHover:#DBEEFF;
+$menuHover:#F3F3F5;
 
-$subMenuBg:"";
-$subMenuHover:#DBEEFF;
-$subMenuActive: #3494ED;
+$subMenuBg:transparent;
+$subMenuHover:#F3F3F5;
+$subMenuActive: rgba(22, 119, 255, 0.1);
 
-$sideBarWidth: 210px;
+$sideBarWidth: 220px;
 
 $text_01: rgb(255, 255, 255);
 $text_02: rgb(64, 158, 255);

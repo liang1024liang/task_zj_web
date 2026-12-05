@@ -68,15 +68,40 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 面包屑 —— 对齐参考站 .n-breadcrumb
+   普通项 #767c82，末项 #333639，分隔符 margin 0 8px */
 .app-breadcrumb.el-breadcrumb {
   display: inline-block;
   font-size: 14px;
-  line-height: 50px;
-  margin-left: 8px;
+  font-weight: 400;
+  line-height: 18px;
+  margin-left: 0;
 
   .no-redirect {
-    color: #97a8be;
+    color: #767c82;
     cursor: text;
+  }
+
+  ::v-deep .el-breadcrumb__inner {
+    color: #767c82;
+    font-weight: 400;
+  }
+
+  ::v-deep .el-breadcrumb__inner a {
+    color: #767c82;
+    font-weight: 400;
+  }
+
+  ::v-deep .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+    color: #333639;
+    font-weight: 400;
+  }
+
+  ::v-deep .el-breadcrumb__separator {
+    color: #767c82;
+    font-weight: 400;
+    margin: 0 8px;
+    user-select: none;
   }
 }
 </style>

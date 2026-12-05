@@ -43,8 +43,8 @@ export default {
     // 把数值拆成每一位，每位生成 0-9 两轮共 20 格
     digits() {
       let str = String(this.value);
-      // 至少两位，不足补 0
-      while (str.length < 2) str = '0' + str;
+      // 数值为 0 或空时显示一位 0，不做补零（3 台就显示 3，不是 03）
+      if (!str || str === '0' || !Number(this.value)) str = '0';
 
       return str.split('').map(ch => {
         const d = Number(ch);

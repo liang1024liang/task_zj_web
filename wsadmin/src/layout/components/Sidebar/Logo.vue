@@ -44,11 +44,13 @@ export default {
 .sidebar-logo-container {
   position: relative;
   width: 100%;
-  height: 50px;
-  line-height: 50px;
-  // background: #2b2f3a;
+  height: 60px;
+  line-height: 60px;
+  background: #fff;
+  border-bottom: 1px solid #f0f2f5;
   text-align: center;
   overflow: hidden;
+  flex-shrink: 0;
 
   & .sidebar-logo-link {
     height: 100%;

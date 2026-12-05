@@ -62,7 +62,7 @@
         </el-form-item>
         <el-form-item>
           <el-dropdown trigger="click" @command="(command)=>{handleCommand(2,command)}">
-            <el-button type="primary"> {{ $t('sys_g018') }}
+            <el-button type="primary" :disabled="checkIdArry.length==0"> {{ $t('sys_g018') }}
               <i class="el-icon-arrow-down el-icon--right" />
             </el-button>
             <el-dropdown-menu slot="dropdown">
@@ -584,10 +584,7 @@ export default {
     },
     handleSelectionChange(row) {
       this.checkIdArry = row.map(item => {
-        return item.id
-      })
-      this.checkAccount = row.map(item => {
-        return item.account
+        return item.deviceId
       })
     },
     rowSelectChange(row) {
@@ -732,22 +729,22 @@ export default {
           this.loadingPort = false;
         }, 500)
         const port = createMockPort();
-        this.allPortList[0].num = port.device_num;
-        this.allPortList[1].num = port.online_num;
-        this.allPortList[2].num = port.least_num;
-        this.allPortList[3].num = port.offline_num;
+        this.setPortNum(port);
         return;
       }
       getwaport({}).then(res => {
         setTimeout(() => {
           this.loadingPort = false;
         }, 500)
-        const port = res.data || '';
-        this.allPortList[0].num = port.device_num;
-        this.allPortList[1].num = port.online_num;
-        this.allPortList[2].num = port.least_num;
-        this.allPortList[3].num = port.offline_num;
+        this.setPortNum(res.data || {});
       })
+    },
+    // 把统计接口返回的四个数字写入统计卡片，缺字段时用 0 兜底
+    setPortNum(port) {
+      this.allPortList[0].num = Number(port.device_num) || 0;
+      this.allPortList[1].num = Number(port.online_num) || 0;
+      this.allPortList[2].num = Number(port.least_num) || 0;
+      this.allPortList[3].num = Number(port.offline_num) || 0;
     },
     editGroup(row, idx) {
       this.type = idx;
@@ -813,18 +810,8 @@ export default {
     submitSetBtn(formName) {
       this.$refs[formName].validate((valid) => {
         if (!valid) return false;
-        const params = {}
-        params.accounts = this.ipForm.account ? [this.ipForm.account] : this.checkAccount;
-        let reqApi;
-        if (this.setIpType == 8) {
-          params.remark = this.ipForm.remock_text;
-          reqApi = doupremark;
-        } else {
-          params.group_id = this.ipForm.group_id;
-          reqApi = doupgroup;
-        }
         this.isLoading = true;
-        reqApi(params).then(res => {
+        doupgroup({group_id:this.ipForm.group_id,devices:this.checkIdArry,}).then(res => {
           this.isLoading = false;
           if (res.code != 0) return;
           this.setIpModel = false;
@@ -1159,46 +1146,45 @@ export default {
     }
   }
 
-  // 选中态：渐变蓝胶囊 + 发光
+  // 选中态：中浅蓝底 + 深蓝文字
   .group_active {
-    background: linear-gradient(90deg, #409eff, #5b8cff);
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 3px 4px rgba(64, 158, 255, 0.32);
+    background: #dcecff;
+    color: #2b7cd3;
+    border-color: #b3d5ff;
+    box-shadow: 0 2px 6px rgba(64, 158, 255, 0.18);
+
     .left_icon {
-      color: #fff;
+      color: #2b7cd3;
     }
 
     .group_count {
       // background: rgba(255, 255, 255, 0.25);
-      color: #fff;
+      color: #909399;
     }
 
-    // 选中态下操作图标默认就可见，hover 变实心白
+    // 选中态下操作图标默认就可见，hover 变主色
     .group_ops {
       opacity: 1;
 
       i {
-        color: rgba(255, 255, 255, 0.9);
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+        color: #a8abb2;
 
         &:hover {
-          color: #fff;
+          color: #409eff;
           transform: scale(1.15);
         }
       }
 
       .el-icon-delete:hover {
-        color: #ffd04b;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        color: #f56c6c;
       }
     }
   }
 
-  // 选中项 hover：渐变略微加深，视觉上"压住"这一项
+  // 选中项 hover：底色略加深，视觉上"压住"这一项
   .group_item.group_active:hover {
-    background: linear-gradient(90deg, #3a8ee6, #4f83f5);
-    box-shadow: 0 4px 14px rgba(64, 158, 255, 0.42);
+    background: #cfe4ff;
+    box-shadow: 0 3px 10px rgba(64, 158, 255, 0.28);
   }
 }
 
