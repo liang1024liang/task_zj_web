@@ -93,8 +93,8 @@ export default {
       xieyiShow: false,
       passwordType: false,
       loginForm: {
-        username: 'admin',
-        password: 'admin',
+        username: '',
+        password: '',
         seatName: 2
       }
     }

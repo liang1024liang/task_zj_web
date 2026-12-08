@@ -47,7 +47,7 @@
                   v-model="taskForm.task_name"
                   maxlength="20"
                   show-word-limit
-                  placeholder="例如：双十一老客唤醒-01"
+                  placeholder="例如：精洗测试-01"
                 />
               </el-form-item>
 
@@ -133,6 +133,7 @@
                       v-model="taskForm.group1_num"
                       :min="1"
                       controls-position="right"
+                      @change="normalizeMinOne('group1_num', $event)"
                       style="width: 132px;"
                     />
                     <span class="wtf2_unit">条数据 / 账号</span>
@@ -153,6 +154,7 @@
                       :min="1"
                       controls-position="right"
                       style="width: 132px;"
+                      @change="normalizeMinOne('interval_time', $event)"
                       @blur="handleKeyUp"
                     />
                      <span class="wtf2_unit" style="color: #f56c6c;font-weight: bold;">分钟</span>
@@ -433,24 +435,11 @@ export default {
       taskForm: {
         groupNum: 0,
         task_name: '',
-        source_num: 1,
         group_id: '',
-        ws_data: 1,
+        group1_num: '',
         data_pack_id: '',
-        start_time: '',
-        end_time: '',
         cpicture: '',
         group_type: 1,
-        group1_num: 40,
-        group2_num: 15,
-        sleep_num: 20,
-        sleep1_num: 10,
-        sleep2_num: 15,
-        group_say: 1,
-        set_add: 1,
-        is_friend: 1,
-        cname: '',
-        cdesc: '',
         interval_time:10,
         materialData: []
       },
@@ -480,11 +469,16 @@ export default {
     currentPack() {
       return this.datapackList.find(item => item.id == this.taskForm.data_pack_id) || null
     },
-    // 预计发送量：剩余数据量
+    // 预计发送量：在线账号数 × 每个账号发送条数
     estimateCount() {
-      return this.currentPack ? Number(this.currentPack.residue_num || 0) : 0
+      if (!this.currentPack) return 0
+
+      const accounts = Number(this.totalNum || 0)
+      const perAccount = Number(this.taskForm.group1_num || 0)
+
+      return accounts * perAccount
     },
-    // 预计耗时（快打模式按平均 1 条/秒估算，默认模式按间隔估算）
+    // 预计耗时：按发送间隔估算
     estimateDuration() {
       const total = this.estimateCount
       if (!total) return '待选择数据包'
@@ -492,13 +486,12 @@ export default {
         const min = Math.floor(total / 60)
         return min < 60 ? `约 ${min} 分钟` : `约 ${Math.floor(min / 60)} 小时 ${min % 60} 分`
       }
-      const accounts = this.totalNum || 1
-      const perAccount = this.taskForm.group1_num || 1
-      const rounds = Math.ceil(total / (accounts * perAccount))
-      const avg = (this.taskForm.sleep1_num + this.taskForm.sleep2_num) / 2
-      const sec = Math.round(rounds * accounts * avg)
-      const h = Math.floor(sec / 3600)
-      const m = Math.floor((sec % 3600) / 60)
+      const accounts = Number(this.totalNum) || 1
+      const interval = Number(this.taskForm.interval_time) || 1
+      const messagesPerAccount = Math.ceil(total / accounts)
+      const totalMinutes = messagesPerAccount * interval
+      const h = Math.floor(totalMinutes / 60)
+      const m = totalMinutes % 60
       if (!h) return `约 ${m} 分钟`
       return `约 ${h} 小时 ${m} 分`
     },
@@ -509,7 +502,6 @@ export default {
       return {
         task_name: [{ required: true, message: this.$t('sys_mat061',{value:this.$t('sys_g070')}), trigger: 'blur' }],
         group_id: [{ required: true, message: this.$t('sys_c089',{value:this.$t('sys_q145')}), trigger: 'change' }],
-        ws_data: [{ required: true, message: this.$t('sys_c089',{value:this.$t('sys_q144')}), trigger: 'change' }],
         group_type: [{ required: true, message: this.$t('sys_c052'), trigger: 'change' }],
         is_friend: [{ required: true, message: this.$t('sys_c052'), trigger: 'change' }],
         data_pack_id: [{ required: true, message: this.$t('sys_c089',{value:this.$t('sys_q144')}), trigger: 'change' }],
@@ -563,9 +555,7 @@ export default {
       this.taskForm.sleep1_num = config.min_time
       this.taskForm.sleep2_num = config.max_time
       this.taskForm.group_type = config.send_type || 0
-      this.taskForm.data_type = taskConfig.ws_data
       this.taskForm.send_type = taskConfig.group_type
-      this.taskForm.send_num = taskConfig.group1_num
       this.taskForm.min_time = taskConfig.sleep1_num
       this.taskForm.max_time = taskConfig.sleep2_num
       this.taskForm.interval_time = config.interval_time
@@ -613,10 +603,14 @@ export default {
     },
     handleKeyUp(val) {
       setTimeout(() => {
-        if (val.srcElement.value < 1) {
+        if (val && val.srcElement && val.srcElement.value < 1) {
           val.srcElement.value = 1
         }
       }, 500)
+    },
+    normalizeMinOne(field, value) {
+      const number = Number(value)
+      this.$set(this.taskForm, field, Number.isFinite(number) && number >= 1 ? number : 1)
     },
     getHeaderRows(headerScope) {
       if (!headerScope || !headerScope.store || !headerScope.store.states) return []
@@ -736,12 +730,12 @@ export default {
         if (this.isFastMode) {
           delete params.interval_time
         }
-        this.isLoading = true
-        addsendmsgtask(params).then(res => {
-          this.isLoading = false
-          if (res.code != 0) return
-          this.$emit('success')
-        })
+        // this.isLoading = true
+        // addsendmsgtask(params).then(res => {
+        //   this.isLoading = false
+        //   if (res.code != 0) return
+        //   this.$emit('success')
+        // })
       })
     },
     submitLink(formName) {
