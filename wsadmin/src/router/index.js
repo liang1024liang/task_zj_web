@@ -48,7 +48,7 @@ export const constantRoutes = [
         path: '/index',
         component: () => import('@/views/dashboard/index'),
         name: 'index',
-        meta: { title: i18n.t('sys_m016'), icon: 'el-icon-odometer', affix: true }
+        meta: { title: i18n.t('sys_m016'), icon: 'home', affix: true }
       }
     ]
   },
@@ -78,32 +78,33 @@ export const asyncRoutes = [
     path: '/storeroom',
     component: Layout,
     name: 'storeroom',
-    meta: { title: i18n.t('sys_m017'),icon: 'el-icon-user' },
+    meta: { title: i18n.t('sys_m017'),icon: 'account' },
     children: [
-      {
-        path: '/warehouse',
-        component: () => import('@/views/storeroom/warehouse'),
-        name: 'warehouse',
-        meta: {
-          title: i18n.t('sys_m018'),
-        }
-      },
+      // {
+      //   path: '/warehouse',
+      //   component: () => import('@/views/storeroom/warehouse'),
+      //   name: 'warehouse',
+      //   meta: {
+      //     title: i18n.t('sys_m018'),
+      //   }
+      // },
       {
         path: '/whats-app-list',
         component: () => import('@/views/storeroom/whats-app-list'),
         name: 'whats-app-list',
         meta: {
-          title: i18n.t('sys_m019'),
+          title: "设备管理(安卓终端)",
+          icon: 'monitor'
         }
       },
-      {
-        path: '/after-sales',
-        component: () => import('@/views/storeroom/afterSales'),
-        name: 'after-sales',
-        meta: {
-          title: '账号列表(售后终端)',
-        }
-      },
+      // {
+      //   path: '/after-sales',
+      //   component: () => import('@/views/storeroom/afterSales'),
+      //   name: 'after-sales',
+      //   meta: {
+      //     title: '账号列表(售后终端)',
+      //   }
+      // },
       {
         hidden: true,
         path: '/shunt-link-list',
@@ -170,95 +171,11 @@ export const asyncRoutes = [
     ]
   },
   {
-    path: '/staff',
-    component: Layout,
-    name: 'staff',
-    meta: { title: i18n.t('sys_m022'),icon: 'el-icon-service' },
-    children: [
-      {
-        path: '/list',
-        component: () => import('@/views/staff/list'),
-        name: 'list',
-        meta: {
-          title: i18n.t('sys_m023'),
-        }
-      },
-      {
-        path: '/staff-data',
-        component: () => import('@/views/staff/staff-data'),
-        name: 'staff-data',
-        meta: {
-          title: i18n.t('sys_m024'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/chatroom',
-        component: () => import('@/views/staff/chatroom'),
-        name: 'chatroom',
-        meta: {
-          title: i18n.t('sys_m025'),
-        }
-      }
-    ]
-  },
-  {
-    path: '/counterWorkOrder',
-    component: Layout,
-    name: 'counterWorkOrder',
-    meta: { title: i18n.t('sys_m026'),icon: 'el-icon-setting' },
-    children: [
-      {
-        path: '/counter-list',
-        component: () => import('@/views/counterWorkOrder/counter-list'),
-        name: 'counter-list',
-        meta: {
-          title: i18n.t('sys_m027'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/counter-account-allocation',
-        component: () => import('@/views/counterWorkOrder/counter-account-allocation'),
-        name: 'counter-account-allocation',
-        meta: {
-          title: i18n.t('sys_m028'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/fanDetails',
-        component: () => import('@/views/counterWorkOrder/fanDetails'),
-        name: 'fanDetails',
-        meta: {
-          title: i18n.t('sys_m029'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/ticket-details',
-        component: () => import('@/views/counterWorkOrder/ticket-details'),
-        name: 'ticket-details',
-        meta: {
-          title: i18n.t('sys_m030'),
-        }
-      }
-    ]
-  },
-  {
     path: '/task',
     component: Layout,
     name: 'task',
-    meta: { title: i18n.t('sys_m031'),icon: 'el-icon-s-order' },
+    meta: { title: i18n.t('sys_m031'),icon: 'task' },
     children: [
-      {
-        path: '/whats-haveno-list',
-        component: () => import('@/views/task/whats-haveno-list'),
-        name: 'whats-haveno-list',
-        meta: {
-          title: i18n.t('sys_m032'),
-        }
-      },
       {
         path: '/whats-group-list',
         component: () => import('@/views/task/whats-group-list'),
@@ -294,14 +211,14 @@ export const asyncRoutes = [
           title: i18n.t('sys_m036'),
         }
       },
-      {
-        path: '/wa-pull-group',
-        component: () => import('@/views/task/wa-pull-group'),
-        name: 'wa-pull-group',
-        meta: {
-          title: i18n.t('sys_m037') + i18n.t('sys_q126')
-        }
-      },
+      // {
+      //   path: '/wa-pull-group',
+      //   component: () => import('@/views/task/wa-pull-group'),
+      //   name: 'wa-pull-group',
+      //   meta: {
+      //     title: i18n.t('sys_m037') + i18n.t('sys_q126')
+      //   }
+      // },
       {
         hidden: true,
         path: '/wa-saute-group',
@@ -309,49 +226,6 @@ export const asyncRoutes = [
         name: 'wa-saute-group',
         meta: {
           title: i18n.t('sys_g143')
-        }
-      },
-      {
-        path: '/wa-auto-pull-group',
-        component: () => import('@/views/task/wa-auto-pull-group'),
-        name: 'wa-auto-pull-group',
-        meta: {
-          title: i18n.t('sys_m065')
-        }
-      },
-      {
-        path: '/ws-big-task',
-        component: () => import('@/views/task/ws-big-task'),
-        name: 'ws-big-task',
-        meta: {
-          title: "WS拉大群(通道3)"
-        }
-      },
-      {
-        hidden: true,
-        path: '/add-big-group',
-        component: () => import('@/views/task/add-big-group'),
-        name: 'add-big-group',
-        meta: {
-          title: i18n.t('sys_g143')
-        }
-      },
-      {
-        hidden: true,
-        path: '/ws-auto-task',
-        component: () => import('@/views/task/ws-auto-task'),
-        name: 'ws-auto-task',
-        meta: {
-          title: i18n.t('sys_g143')
-        }
-      },
-      {
-        hidden: true,
-        path: '/saute-task-detail',
-        component: () => import('@/views/task/saute-task-detail'),
-        name: 'saute-task-detail',
-        meta: {
-          title: i18n.t('sys_m061') + i18n.t('sys_c078')
         }
       },
       {
@@ -398,65 +272,13 @@ export const asyncRoutes = [
           title: i18n.t('sys_m038')
         }
       },
-      {
-        hidden: true,
-        path: '/ws-group-detail',
-        component: () => import('@/views/task/ws-group-detail'),
-        name: 'ws-group-detail',
-        meta: {
-          title: i18n.t('sys_m035')
-        }
-      },
-      {
-        hidden: true,
-        path: '/ws-creat-group',
-        component: () => import('@/views/task/ws-add-b-group'),
-        name: 'ws-creat-group',
-        meta: {
-          title: i18n.t('sys_m038')
-        }
-      },
-      {
-        path: '/pullGroup',
-        component: () => import('@/views/task/pullGroup'),
-        name: 'pullGroup',
-        meta: {
-          title: i18n.t('sys_m037') + i18n.t('sys_q127')
-        }
-      },
-      {
-        path: '/whats-saute-group',
-        component: () => import('@/views/task/whats-saute-group'),
-        name: 'whats-saute-group',
-        meta: {
-          title: i18n.t('sys_m061') + i18n.t('sys_q126'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/create-super-task',
-        component: () => import('@/views/task/create-super-task'),
-        name: 'create-super-task',
-        meta: {
-          title: i18n.t('sys_m035')
-        }
-      },
-      {
-        // hidden: true,
-        path: '/super-task-detail',
-        component: () => import('@/views/task/super-task-detail'),
-        name: 'super-task-detail',
-        meta: {
-          title: i18n.t('sys_rai127')
-        }
-      }
     ]
   },
   {
     path: '/data',
     component: Layout,
     name: 'data',
-    meta: { title: i18n.t('sys_m041'),icon: 'el-icon-s-data' },
+    meta: { title: i18n.t('sys_m041'),icon: 'data-packet' },
     children: [
       {
         path: '/wa-list',
@@ -468,45 +290,28 @@ export const asyncRoutes = [
       }
     ]
   },
-  {
-    path: '/ipList',
-    component: Layout,
-    redirect: '/ipManage/ipList',
-    name: 'ipList',
-    meta: { title: i18n.t('sys_m043'),icon: 'el-icon-cpu' },
-    children: [
-      {
-        path: '/ipList',
-        component: () => import('@/views/ipManage/ipList'),
-        name: 'ipManage',
-        meta: {
-          title: i18n.t('sys_m044'),
-        }
-      }
-    ]
-  },
-  {
-    path: '/config',
-    component: Layout,
-    redirect: '/config/sysConfig',
-    name: 'sysConfig',
-    meta: { title: i18n.t('sys_m043'),icon: 'el-icon-s-tools' },
-    children: [
-      {
-        path: '/sysConfig',
-        component: () => import('@/views/config/sysConfig'),
-        name: 'sysConfig',
-        meta: {
-          title: i18n.t('sys_l124'),
-        }
-      }
-    ]
-  },
+  // {
+  //   path: '/config',
+  //   component: Layout,
+  //   redirect: '/config/sysConfig',
+  //   name: 'sysConfig',
+  //   meta: { title: i18n.t('sys_m043'),icon: 'settings' },
+  //   children: [
+  //     {
+  //       path: '/sysConfig',
+  //       component: () => import('@/views/config/sysConfig'),
+  //       name: 'sysConfig',
+  //       meta: {
+  //         title: i18n.t('sys_l124'),
+  //       }
+  //     }
+  //   ]
+  // },
   {
     path: '/content',
     component: Layout,
     name: 'content',
-    meta: { title: i18n.t('sys_m045'),icon: 'el-icon-folder-opened' },
+    meta: { title: i18n.t('sys_m045'),icon: 'folder' },
     children: [
       {
         path: '/material',
@@ -514,23 +319,6 @@ export const asyncRoutes = [
         name: 'material',
         meta: {
           title: i18n.t('sys_m046'),
-        }
-      },
-      {
-        path: '/quick-reply',
-        component: () => import('@/views/content/quick-reply'),
-        name: 'quick-reply',
-        meta: {
-          title: i18n.t('sys_m047'),
-        }
-      },
-      {
-        hidden: true,
-        path: '/add',
-        component: () => import('@/views/content/add'),
-        name: 'add',
-        meta: {
-          title: i18n.t('sys_m048')
         }
       }
     ]
@@ -541,7 +329,7 @@ export const asyncRoutes = [
     name: 'permission',
     meta: {
       title: i18n.t('sys_m049'),
-      icon: 'lock',
+      icon: 'settings',
     },
     children: [
       {

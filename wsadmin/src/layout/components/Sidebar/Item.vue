@@ -1,7 +1,6 @@
 <script>
 import { getSolarIcon } from '@/icons/solarIcons'
 import { getSolarExtraIcon } from '@/icons/solarExtra'
-import { getLevel1SolarIcon } from './menuIcons'
 
 export default {
   name: 'MenuItem',
@@ -14,27 +13,20 @@ export default {
     title: {
       type: String,
       default: ''
-    },
-    // 是否一级菜单（一级使用 solar 图标集适配）
-    level1: {
-      type: Boolean,
-      default: false
     }
   },
   render(h, context) {
-    const { icon, title, level1 } = context.props
+    const { icon, title } = context.props
     const vnodes = []
 
-    // 一级菜单：优先使用 solar 图标集（按标题适配），其次按 meta.icon 名称命中 solar，最后回退旧图标
+    // 图标一律以路由 meta.icon 为准：
+    // 1) meta.icon 命中 solar 图标集 → 渲染 svg
+    // 2) meta.icon 是 el-icon-* → 渲染 Element 图标字体
+    // 3) 都没有 → 不渲染图标
+    // 标题不再参与图标匹配（菜单改名不应导致图标丢失）
     let solarContent = ''
-    if (level1) {
-      const key = getLevel1SolarIcon(title)
-      if (key) {
-        solarContent = getSolarIcon(key) || getSolarExtraIcon(key)
-      }
-      if (!solarContent && icon) {
-        solarContent = getSolarIcon(icon) || getSolarExtraIcon(icon)
-      }
+    if (icon) {
+      solarContent = getSolarIcon(icon) || getSolarExtraIcon(icon)
     }
 
     if (solarContent) {

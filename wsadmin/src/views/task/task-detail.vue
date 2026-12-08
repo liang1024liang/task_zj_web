@@ -50,8 +50,8 @@
       >
         <u-table-column type="selection" width="55" />
         <u-table-column type="index" :label="$t('sys_g020')" width="60" />
-        <u-table-column prop="account" :label="$t('sys_g027')" min-width="140" />
-        <u-table-column prop="status" :label="$t('sys_c022')" min-width="100">
+        <u-table-column prop="deviceId" :label="$t('sys_g027')" min-width="140" />
+        <!-- <u-table-column prop="status" :label="$t('sys_c022')" min-width="100">
           <template slot="header">
             <el-dropdown trigger="click" size="medium " @command="(command) => handleNewwork(command,1)">
               <span style="color:#909399" :class="[ac_status?'dropdown_title':'']"> {{ $t('sys_c022') }}
@@ -65,7 +65,7 @@
           <template slot-scope="scope">
             <el-tag size="small" :type="scope.row.account_status==2?'success':'danger'"> {{ taskStatus[scope.row.account_status]||"-" }}</el-tag>
           </template>
-        </u-table-column>
+        </u-table-column> -->
         <u-table-column prop="sucess_num" sortable="sucess_num" :label="$t('sys_mat047')+'/'+$t('sys_g080')" min-width="120">
           <template slot-scope="scope">
             {{ scope.row.sucess_num }}/{{ scope.row.send_num }}

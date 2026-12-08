@@ -1,96 +1,74 @@
 <template>
-  <div style="width: 100%;">
-    <el-alert v-if="msg_show != 1" style="margin-bottom: 10px;" :title="$t('sys_m046')" type="success" :description="$t('sys_g134')" />
-    <el-form :inline="true">
-      <el-form-item :label="$t('sys_mat001')">
-        <el-input v-model="materialName" size="small" :placeholder="$t('sys_mat020')" />
-      </el-form-item>
-      <el-form-item>
-        <el-button size="small" type="primary" icon="el-icon-search" @click="getGroupContent(1)">{{ $t('sys_c002')}}</el-button>
-      </el-form-item>
-      <el-form-item class="el-item-right" v-if="msg_show != 1">
-        <!-- <el-button size="small" type="primary" @click="addUser(0,0)">点击导入</el-button> -->
-        <el-button size="small" type="primary" :disabled="check_text.length == 0" @click="moveGroup">{{$t('sys_mat005')}}</el-button>
-        <el-button size="small" type="warning" :disabled="check_text.length == 0 && groupIdx === 0" @click="batchHandle(1)">{{$t('sys_mat006')}}</el-button>
-        <el-button size="small" type="danger" :disabled="check_text.length == 0" plain @click="batchHandle(2)">{{$t('sys_l048')}}</el-button>
-      </el-form-item>
-      <el-form-item class="el-item-right" v-if="cardAcyive != 1 && cardAcyive != 7 && msg_show != 1">
-        <el-button class="custom_file1">{{$t('sys_c059')}}
-          <input type="file" ref='uploadclear' :accept="fileAccept[cardAcyive]" @change="uploadBtn" id="uploadFile" title=" ">
-        </el-button>
-      </el-form-item>
-      <el-form-item class="el-item-right" v-if="cardAcyive == 1||cardAcyive==7">
-        <el-button size="small" type="success" plain @click="addContent(0, 1)">{{$t('sys_mat004')}}</el-button>
-      </el-form-item>
-    </el-form>
-    <div @click="hideDelBtn">
-      <div class="tab_check_warp" v-if="msg_show != 1">
-        <el-checkbox v-model="allChecked" @change="checkedAllBtn">{{$t('sys_g135')}}</el-checkbox>
-        <div v-html="$t('sys_mat007',{value:check_text.length})"></div>
-      </div>
-      <el-tabs v-model="cardAcyive" type="card" @tab-click="handleCard">
-        <el-tab-pane v-for="(item, idx) in cardOption" :key="idx" v-if="item != ''" :label="item" :name="idx.toString()" />
-      </el-tabs>
-      <div class="card_tips" v-text="tipsOption[cardAcyive]" />
-      <div class="group_main">
-        <div>
-          <div class="group_head_warp">
-            <div class="group_name">{{$t('sys_mat012')}}</div>
-            <div class="group_icon">
-              <el-popover v-model="addVisible" placement="top" width="230">
-                <p>
-                  <el-input v-model="group_name" size="small" maxlength="10" show-word-limit :placeholder="$t('sys_c112')" />
-                </p>
-                <div style="text-align: right; margin: 0">
-                  <el-button size="mini" type="text" @click="addVisible = false">{{ $t('sys_c023') }}</el-button>
-                  <el-button type="primary" size="mini" :loading="groupLoading" :disabled="!group_name.trim()"
-                    @click="addGroup(0, 0)">{{ $t('sys_c024') }}</el-button>
-                </div>
-                <i slot="reference" class="el-icon-plus" @click.stop="editGroup(0, 1)" />
-              </el-popover>
-              <i class="el-icon-setting" />
-            </div>
+  <div class="common-main">
+    <div class="common-header">
+      <el-alert v-if="msg_show != 1" style="margin-bottom: 10px;" :title="$t('sys_m046')" type="success" :description="$t('sys_g134')" />
+      <el-form :inline="true">
+        <el-form-item :label="$t('sys_mat001')">
+          <el-input v-model="materialName" size="small" :placeholder="$t('sys_mat020')" />
+        </el-form-item>
+        <el-form-item>
+          <el-button size="small" type="primary" icon="el-icon-search" @click="getGroupContent(1)">{{ $t('sys_c002')}}</el-button>
+        </el-form-item>
+        <el-form-item class="el-item-right" v-if="msg_show != 1">
+          <!-- <el-button size="small" type="primary" @click="addUser(0,0)">点击导入</el-button> -->
+          <el-button size="small" type="primary" :disabled="check_text.length == 0" @click="moveGroup">{{$t('sys_mat005')}}</el-button>
+          <el-button size="small" type="warning" :disabled="check_text.length == 0 && groupIdx === 0" @click="batchHandle(1)">{{$t('sys_mat006')}}</el-button>
+          <el-button size="small" type="danger" :disabled="check_text.length == 0" plain @click="batchHandle(2)">{{$t('sys_l048')}}</el-button>
+        </el-form-item>
+        <el-form-item class="el-item-right" v-if="cardAcyive != 1 && cardAcyive != 7 && msg_show != 1">
+          <el-button class="custom_file1">{{$t('sys_c059')}}
+            <input type="file" ref='uploadclear' :accept="fileAccept[cardAcyive]" @change="uploadBtn" id="uploadFile" title=" ">
+          </el-button>
+        </el-form-item>
+        <el-form-item class="el-item-right" v-if="cardAcyive == 1||cardAcyive==7">
+          <el-button size="small" type="success" plain @click="addContent(0, 1)">{{$t('sys_mat004')}}</el-button>
+        </el-form-item>
+      </el-form>
+     </div>
+    <div class="common-main" @click="hideDelBtn">
+      <div class="common-header">
+          <div class="tab_check_warp" v-if="msg_show != 1">
+            <el-checkbox v-model="allChecked" @change="checkedAllBtn">{{$t('sys_g135')}}</el-checkbox>
+            <div v-html="$t('sys_mat007',{value:check_text.length})"></div>
           </div>
-          <el-button v-if="loadingGroup" class="loading_icon" style="margin-top: 10px;" type="primary"
-            :loading="true"></el-button>
-          <template v-else>
-            <div class="group_warp">
-              <template v-if="groupList.length>0">
-                <div v-for="(item, idx) in groupList" :key="idx" :class="['group_item', groupIdx == idx ? 'group_active' : '']"
-                  @click="changeGroup(item, idx)">
-                  <div class="group_name">
-                    <i class="left_icon" :class="['left_icon', groupIdx === idx ? 'el-icon-folder-opened' : 'el-icon-folder']" />
-                    <span>{{ item.name }}</span>
-                    <span>（{{ item.count }}）</span>
-                  </div>
-                  <div v-if="idx != 0" class="group_icon">
-                    <el-popover :key="idx" v-model="item.visible" placement="top" width="230">
-                      <p>
-                        <el-input v-model="group_name" size="small" maxlength="10" show-word-limit :placeholder="$t('sys_c112')" />
-                      </p>
-                      <div style="text-align: right; margin: 0">
-                        <el-button size="mini" type="text" @click="item.visible = false">{{ $t('sys_c023') }}</el-button>
-                        <el-button type="primary" :disabled="!group_name.trim()" size="mini"
-                          @click="addGroup(item, 2)">{{ $t('sys_c024') }}</el-button>
-                      </div>
-                      <i slot="reference" class="el-icon-edit" @click="editGroup(item, 2)" />
-                    </el-popover>
-                    <el-popconfirm :title="$t('sys_c128')" @confirm="confirmEvent(item, idx)" :confirm-button-text="$t('sys_c024')"
-                      :cancel-button-text="$t('sys_c023')" icon="el-icon-info">
-                      <i slot="reference" class="el-icon-more" @click.stop></i>
-                    </el-popconfirm>
-                  </div>
-                </div>
-              </template>
-              <div v-else class="text_empty">{{ $t('sys_mat013') }}</div>
-            </div>
-          </template>
-        </div>
-        <div class="group_continer">
-          <el-button v-if="initloading" class="loading_icon" style="margin-top: 10px;" type="primary" :loading="true"></el-button>
-          <template v-else>
-            <div v-if="contentList.length==0||initloading" class="empty_ele">{{ $t('sys_mat013') }}...</div>
-            <template>
+          <el-tabs v-model="cardAcyive" type="card" @tab-click="handleCard">
+            <el-tab-pane v-for="(item, idx) in cardOption" :key="idx" v-if="item != ''" :label="item" :name="idx.toString()" />
+          </el-tabs>
+        <div class="card_tips" v-text="tipsOption[cardAcyive]" />
+      </div>
+      <div class="group_main common-continer">
+        <LeftGroupList
+          :group-list="groupList"
+          :total="groupList.length"
+          :title="$t('sys_mat012')"
+          :active-index="groupIdx"
+          :show="showGroup"
+          :show-toggle="showGroupToggle"
+          :loading="loadingGroup"
+          :submit-loading="groupLoading"
+          :edit-name="group_name"
+          :add-visible="addVisible"
+          :search-name="groupSearchName"
+          :search-visible="searchVisible"
+          @update:editName="group_name = $event"
+          @update:addVisible="addVisible = $event"
+          @update:searchName="groupSearchName = $event"
+          @update:searchVisible="searchVisible = $event"
+          @toggle="showGroup = $event"
+          @change-group="changeGroup"
+          @init-group="handleGroupSearch"
+          @edit-group="editGroup"
+          @save-group="addGroup"
+          @del-group="confirmEvent"
+          @drag-start="dragStart"
+          @move-sort="handleMoveSort"
+        />
+        <div class="group_continer" v-loading="initloading" element-loading-text="加载中...">
+          <template v-if="!initloading">
+            <!-- 无数据 -->
+            <div v-if="contentList.length == 0" class="empty_ele">{{ $t('sys_mat013') }}...</div>
+            <!-- 有数据 -->
+            <template v-else>
               <div class="main_list">
                 <div :class="msg_show==1?'small_list':'data_list'" v-for="(item, idx) in contentList" :key="idx" @click.stop="checkHandle(item)">
                   <div class="data_text_01">
@@ -125,26 +103,25 @@
                       </div>
                     </div>
                     <div class="hyper_link" v-if="cardAcyive==7">
-                      <div style="display:flex;align-items: center;">
-                        <span>图片：</span>
-                        <div class="link_img">
-                          <img :src="item.content.img" alt="">
-                          <div class="cover_mask">
-                            <i class="el-icon-view" @click.stop="showImg(item.content)"></i>
-                            <i class="el-icon-document-copy" id="imgUrl" :data-clipboard-text="item.content.img"
-                              data-clipboard-action="copy" @click.stop="copayUrl(item.content)"></i>
-                          </div>
-                        </div>
+                      <div class="link_image">
+                        <img :src="item.content.img" alt="">
                       </div>
-                      <el-tooltip class="item" effect="dark" :content="item.content.url" placement="top">
-                        <p class="link_content"><span>链接：</span><span class="comtent_text">{{item.content.url}}</span></p>
-                      </el-tooltip>
-                      <el-tooltip class="item" effect="dark" :content="item.content.remark" placement="top">
-                        <p class="link_content"><span>描述：</span><span class="comtent_text">{{item.content.remark}}</span></p>
-                      </el-tooltip>
-                      <el-tooltip class="item" effect="dark" :content="item.content.content" placement="top">
-                        <p class="link_content"><span>内容：</span><span class="comtent_text">{{item.content.content}}</span></p>
-                      </el-tooltip>
+                      <div style="width: 100%; display: flex; flex: 0 0 80px;flex-direction: column;">
+                        <!-- <el-tooltip class="item" effect="dark" :content="item.content.url" placement="top"> -->
+                          <p class="link_content"><span>链接：</span><span class="comtent_text">{{item.content.url}}</span></p>
+                        <!-- </el-tooltip> -->
+                        <!-- <el-tooltip class="item" effect="dark" :content="item.content.remark" placement="top"> -->
+                          <p class="link_content"><span>描述：</span><span class="comtent_text">{{item.content.remark}}</span></p>
+                        <!-- </el-tooltip> -->
+                        <!-- <el-tooltip class="item" effect="dark" :content="item.content.content" placement="top"> -->
+                          <p class="link_content"><span>内容：</span><span class="comtent_text">{{item.content.content}}</span></p>
+                        <!-- </el-tooltip> -->
+                      </div>
+                      <div class="cover_mask">
+                        <i class="el-icon-view" @click.stop="showImg(item.content)"></i>
+                        <i class="el-icon-document-copy" id="imgUrl" :data-clipboard-text="item.content.img"
+                          data-clipboard-action="copy" @click.stop="copayUrl(item.content)"></i>
+                      </div>
                     </div>
                   </div>
                   <div class="desc_01">
@@ -154,7 +131,7 @@
                       <el-checkbox-group :disabled="check_nums>=5&&!item.check" v-else v-model="check_text" @change="checkHandle(item)">
                         <el-checkbox :label="item.id">{{ item.name }}</el-checkbox>
                       </el-checkbox-group>
-                    <div class="desc_r_01">
+                    <div class="desc_r_01" v-if="msg_show != 1" @click.stop>
                       <i v-if="cardAcyive==1||cardAcyive==7" class="el-icon-edit" @click.stop="addContent(item, 2)" />
                       <template v-else>
                         <el-popover :key="idx" v-model="item.visible" placement="top" width="230">
@@ -163,7 +140,7 @@
                           </p>
                           <div style="text-align: right; margin: 0">
                             <el-button size="mini" type="text" @click="item.visible = false">{{ $t('sys_c023') }}</el-button>
-                            <el-button type="primary" :disabled="!groupForm.title.trim()" size="mini" @click="submitImgName(item, 2)">{{ $t('sys_c024') }}</el-button>
+                            <el-button type="primary" :disabled="!groupForm.title.trim()" size="mini" @click="submitImgName(item, 2)"></el-button>
                           </div>
                           <i slot="reference" class="el-icon-edit" @click.stop="editImgName(item)" />
                         </el-popover>
@@ -174,9 +151,9 @@
               </div>
             </template>
             <div>
-              <div class="sub_btn_01" v-if="msg_show==1">
+              <div class="sub_btn_01" v-if="msg_show==1&&contentList.length>0">
                 <el-button size="small" @click="closeSource">{{ $t('sys_c023') }}</el-button>
-                <el-button size="small" type="primary" :loading="isLoading" @click="submitSource">{{ $t('sys_c024') }}</el-button>
+                <el-button size="small" type="primary" :disabled="!radio_text"  @click="submitSource">{{ $t('sys_c024') }}</el-button>
               </div>
             </div>
           </template>
@@ -193,9 +170,17 @@
         </el-form-item>
         <template v-if="cardAcyive==7">
           <el-form-item :label="$t('sys_mat009') + ':'">
-            <div class="link_img" v-if="groupForm.imgLink">
-              <img :src="groupForm.imgLink" alt="" srcset="">
-              <i class="el-icon-delete" @click="groupForm.imgLink=''"></i>0
+            <div class="head_link_img" v-if="groupForm.imgLink">
+              <span class="img_loading" v-if="linkImgLoading"></span>
+              <img
+                :key="groupForm.imgLink"
+                :src="groupForm.imgLink"
+                alt=""
+                srcset=""
+                @load="linkImgLoading = false"
+                @error="linkImgLoading = false"
+              />
+              <i class="el-icon-delete" @click="groupForm.imgLink=''"></i>
             </div>
             <el-button class="custom_file1" v-else :loading="fLoading"> {{ fLoading?'loading...':$t('sys_c059')}}
               <input type="file" ref='uploadclear' :accept="fileAccept[2]" @change="uploadImg" id="uploadFile" title=" ">
@@ -205,7 +190,7 @@
             <el-input v-model="groupForm.link" clearable :placeholder="$t('sys_mat061',{value:$t('sys_l080')})" />
           </el-form-item>
           <el-form-item :label="$t('sys_g003') + ':'" prop="remark">
-            <el-input v-model="groupForm.remark" clearable type="textarea" :rows="2" :placeholder="$t('sys_mat061',{value:$t('sys_g003')})" />
+            <el-input v-model="groupForm.remark" clearable type="textarea" :rows="6" :placeholder="$t('sys_mat061',{value:$t('sys_g003')})" />
           </el-form-item>
           <el-form-item :label="$t('sys_q143') + ':'" prop="is_adv">
             <el-radio-group v-model="groupForm.is_adv">
@@ -218,7 +203,7 @@
           </el-form-item>
         </template>
         <el-form-item :label="$t('sys_mat019') + ':'" prop="content">
-          <el-input v-model="groupForm.content" clearable type="textarea" :rows="6" :placeholder="$t('sys_mat061',{value:$t('sys_mat019')})" />
+          <el-input v-model="groupForm.content" clearable type="textarea" :rows="1" :placeholder="$t('sys_mat061',{value:$t('sys_mat019')})" />
         </el-form-item>
         <el-form-item label-width="0" style="text-align:center;" class="el-item-bottom">
           <el-button @click="groupModel = false">{{ $t('sys_c023') }}</el-button>
@@ -245,10 +230,15 @@
 </template>
 <script>
 import Clipboard from 'clipboard';
+import { sortgroup } from '@/api/device'
 import { successTips } from '@/utils/index'
+import LeftGroupList from '@/components/LeftGroupList/index'
 import { getmaterialgrouplist, domaterialgroup, getmateriallist, domaterial, materialFile, domovegroup, domoveoutgroup } from '@/api/article'
 export default {
-  components: { 'el-image-viewer': () => import('element-ui/packages/image/src/image-viewer') },
+  components: {
+    'el-image-viewer': () => import('element-ui/packages/image/src/image-viewer'),
+    LeftGroupList
+  },
   props: {message: ""},
   data() {
     return {
@@ -258,6 +248,18 @@ export default {
       msg_len: 0,
       msg_show:"",
       groupIdx: 0,
+      // 左侧分组面板是否显示
+      showGroup: true,
+      // 是否显示分组面板的折叠箭头图标
+      showGroupToggle: false,
+      // 分组搜索弹窗是否显示
+      searchVisible: false,
+      // 分组搜索用的名称
+      groupSearchName: '',
+      // 分组完整列表（用于搜索过滤）
+      allGroupList: [],
+      // 拖拽排序：当前被拖动项的下标
+      draggedItemIndex: 0,
       check_nums:null,
       radio_text: "",
       check_text: [],
@@ -268,7 +270,7 @@ export default {
       isDelVisible: false,
       imgModel: false,
       isLoading: false,
-      initloading: false,
+      initloading: true,
       visible: false,
       groupLoading: false,
       loadingGroup: false,
@@ -294,6 +296,7 @@ export default {
         remark:'',
         is_adv:0,
       },
+      linkImgLoading: false,
       moveForm: {
         checked_group: ""
       },
@@ -327,6 +330,12 @@ export default {
         remark: [{ required: true, message: this.$t('sys_mat061',{value:this.$t('sys_g003')}), trigger: 'blur' }],
         is_adv: [{ required: true, message: this.$t('sys_c052'), trigger: 'change' }],
       }
+    }
+  },
+  watch: {
+    // 图片地址变化时重置加载状态，保证 loading 能正常结束
+    'groupForm.imgLink'(val) {
+      this.linkImgLoading = !!val;
     }
   },
   created() {
@@ -389,12 +398,16 @@ export default {
       getmaterialgrouplist(params).then(res => {
         this.loadingGroup = false;
         this.groupList = res.data.list || [];
+        this.allGroupList = this.groupList.slice();
         for (let k = 0; k < this.groupList.length; k++) {
           this.groupList[k].is_del = false
         }
         if (this.groupList.length > 0 && !this.groupForm.group_id) {
           this.groupForm.group_id = this.groupList[0].id
           this.getGroupContent();
+        } else {
+          // 没有分组数据，直接结束加载态
+          this.initloading = false;
         }
       })
     },
@@ -402,16 +415,36 @@ export default {
       this.groupIdx = "";
       this.check_text = [];
       this.contentList = [];
-      this.allChecked = false;
+      this.radio_text = "";
       this.groupForm.group_id = "";
+      this.allChecked = false;
+      // 切换分类：先进入加载中状态
+      this.initloading = true;
       this.materialGroup(1);
     },
     changeGroup(row, idx) {
       this.check_text = [];
-      this.groupIdx = idx;
       this.allChecked = false;
+      if (idx == 'clear') {
+        this.groupIdx = "";
+        this.groupForm.group_id = "";
+        this.materialGroup(1);
+        return;
+      }
+      this.groupIdx = idx;
       this.groupForm.group_id = row.id;
       this.getGroupContent();
+    },
+    // 分组搜索确认：按分组名称过滤分组列表
+    handleGroupSearch() {
+      this.searchVisible = false;
+      const name = (this.groupSearchName || '').trim();
+      this.allGroupList = this.groupList.slice();
+      if (name) {
+        this.groupList = this.allGroupList.filter(item => item.name === name);
+      } else {
+        this.groupList = this.allGroupList;
+      }
     },
     getGroupContent() {
       let params = {
@@ -422,7 +455,9 @@ export default {
         group_id: this.groupForm.group_id,
       }
       this.check_text = [];
-      this.initloading=true;
+      // 先进入加载中，并清空旧数据，避免闪出旧内容或"暂无数据"
+      this.initloading = true;
+      this.contentList = [];
       getmateriallist(params).then(res => {
         this.initloading=false;
         this.contentList = res.data.list || [];
@@ -439,6 +474,8 @@ export default {
       this.type = idx;
       this.group_name = '';
       if (idx == 1) return;
+      // 名称为"未分组"的系统默认分组不允许编辑
+      if (row && row.name === '未分组') return;
       this.groupForm.id = row.id;
       this.group_name = row.name;
     },
@@ -575,6 +612,7 @@ export default {
     //   }
     // },
     addContent(row, idx) {
+      console.log(idx);
       this.materType = idx;
       this.groupForm.is_adv = 0;
       this.groupForm.link = "";
@@ -748,6 +786,8 @@ export default {
       // });
     },
     confirmEvent(row, idx) {
+      // 名称为"未分组"的系统默认分组不允许删除
+      if (row && row.name === '未分组') return;
       let params = {
         ptype: 3,
         del_id: [row.id],
@@ -801,6 +841,22 @@ export default {
           this.$set(this.contentList, k, item)
         }
       }
+    },
+    // 拖拽开始：记录被拖动项下标
+    dragStart(index) {
+      this.draggedItemIndex = index;
+    },
+    // 拖拽排序：本地调整顺序并提交后端
+    async handleMoveSort(index) {
+      const draggedItem = this.groupList[this.draggedItemIndex];
+      this.groupList.splice(this.draggedItemIndex, 1);
+      this.groupList.splice(index, 0, draggedItem);
+      this.draggedItemIndex = -1;
+      const sortMap = this.groupList.map(item => {
+        return item.id
+      });
+      const res = await sortgroup({ list: sortMap });
+      if (res.code != 0) return;
     }
   }
 }

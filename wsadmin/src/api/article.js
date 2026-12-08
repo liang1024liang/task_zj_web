@@ -7,6 +7,9 @@ export const getmaterialgrouplist = (params)=> {
 export const domaterialgroup = (params) =>{
   return request({url:'/material/domaterialgroup',method:'post',data:params})
 }
+export const sortgroup = (params) =>{
+  return request({url:'/material/sortgroup',method:'post',data:params})
+}
 export const getmateriallist = (params)=> {
   return request({url:'/material/getmateriallist',method:'post',data:params})
 }

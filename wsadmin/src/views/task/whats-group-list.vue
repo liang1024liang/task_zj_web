@@ -127,13 +127,34 @@
           layout="total, sizes, prev, pager, next, jumper" :total="model1.total">
         </el-pagination>
       </div>
+
+    <!-- 新建/编辑群发任务弹窗 -->
+    <el-dialog
+      :title="$t('sys_g123')"
+      :visible.sync="showTaskForm"
+      :close-on-click-modal="false"
+      width="1180px"
+      append-to-body
+      top="5vh"
+      custom-class="task_form_dialog"
+    >
+      <was-task-form-v2
+        v-if="showTaskForm"
+        variant="dialog"
+        :config="taskFormConfig"
+        @close="showTaskForm = false"
+        @success="handleTaskSuccess"
+      />
+    </el-dialog>
   </div>
 </template>
 <script>
 import md5 from "js-md5";
 import { successTips, resetPage,autoRequest } from '@/utils/index'
+import WasTaskFormV2 from '@/components/WasTaskFormV2/index'
 import { getsendmsgtasklist,dobatchstopsendmsgtask,dobatchclosesendmsgtask,dobatchdelsendmsgtask,doouttaskexcel } from '@/api/task'
 export default {
+  components: { WasTaskFormV2 },
   data() {
     return {
       model1: {
@@ -149,6 +170,10 @@ export default {
       loading:false,
       refshState: false,
       checkIdArry:[],
+      // 群发任务弹窗是否显示
+      showTaskForm: false,
+      // 弹窗里传入的任务配置（新建时为 null）
+      taskFormConfig: null,
       pageOption: resetPage(),
       taskDataList:[
         {
@@ -296,12 +321,23 @@ export default {
         this.model1.page=val;
         this.getTaskList();
       },
-      jumpCreatTask(row,idx){
+      jumpCreatTask(row, idx){
         if (idx == 0) {
-          this.$router.push("/create-was-task")
+          // 新建：弹窗方式打开（新版表单组件）
+          this.taskFormConfig = null;
+          this.showTaskForm = true;
         }else{
-          this.$router.push({path:"/create-was-task",query:{config:row}})
+          // 编辑：把原任务数据传给弹窗
+          this.taskFormConfig = row;
+          this.showTaskForm = true;
         }
+      },
+      // 弹窗内提交成功：关闭弹窗并刷新列表
+      handleTaskSuccess() {
+        this.showTaskForm = false;
+        this.taskFormConfig = null;
+        this.getTaskList(1);
+        successTips(this);
       },
       handleCommand(row,command) {
           let that = this;
@@ -371,6 +407,18 @@ export default {
   }
 }
 </script>
+<style lang="scss">
+/* 群发任务弹窗：append-to-body 会脱离 scoped，所以用全局样式 */
+.task_form_dialog {
+  .el-dialog__body {
+    min-height: 420px;
+    max-height: calc(90vh - 120px);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+}
+</style>
+
 <style scoped lang="scss">
 .continer_main {
   width: 100%;

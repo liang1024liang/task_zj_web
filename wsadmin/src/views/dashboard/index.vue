@@ -1,408 +1,941 @@
 <template>
-    <div class="work_continer">
-        <div class="index-sales">
-            <div class="index-head">
-                <el-row>
-                    <el-col :xs="24" :sm="24" :md="14" :lg="12" :xl="12">
-                        <div class="index-head-centent-left">
-                            <img src="@/assets/login/avatar.png" alt="" srcset=""
-                                style="width: 46px;height: 46px;border-radius: 50%; overflow: hidden; margin-right: 10px;"
-                                :size="56">
-                            <!-- <el-avatar style="margin-right: 10px;" :size="56" src="@/assets/login/avatar.png"></el-avatar> -->
-                            <div class="index-head-centent-left-text">
-                                <p>{{$t('sys_m053',{value:userInfo.account})}}</p>
-                            </div>
-                        </div>
-                    </el-col>
-                </el-row>
-            </div>
+  <div class="dash">
+    <!-- ===== 顶部 Hero：问候语 + 天气 ===== -->
+    <section class="dash_hero">
+      <span class="dash_hero_decor dash_hero_decor_1" />
+      <span class="dash_hero_decor dash_hero_decor_2" />
+
+      <div class="dash_hero_left">
+        <!-- 通用人像头像：白色线条风格 -->
+        <span class="dash_hero_avatar">
+          <svg viewBox="0 0 48 48" class="dash_avatar_svg">
+            <circle class="da_head" cx="24" cy="15.5" r="7.5" />
+            <path class="da_body" d="M11.5 38.5c0-6.9 5.6-12.5 12.5-12.5s12.5 5.6 12.5 12.5" />
+          </svg>
+        </span>
+        <div class="dash_hero_text">
+          <h1>{{ greeting }}，{{ userInfo.account || '-' }}</h1>
+          <p>{{ todayText }}</p>
+          <div class="dash_hero_tags">
+            <span class="dash_hero_tag">
+              <i class="dash_dot" />{{ $t('sys_d006') }}
+            </span>
+            <span class="dash_hero_tag">
+              <i class="el-icon-s-platform" />{{ userInfo.account_type == 3 ? '客服席位' : '管理员账号' }}
+            </span>
+          </div>
         </div>
-        <!-- <div class="index-banner">
-            <el-row>
-                <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
-                    <el-carousel indicator-position="outside" interval="5000" height="480px">
-                        <el-carousel-item v-for="item in bannerList" :key="item">
-                            <img :src="item" alt="" srcset="">
-                        </el-carousel-item>
-                    </el-carousel>
-                </el-col>
-            </el-row>
-        </div> -->
+      </div>
+
+      <div class="dash_hero_right">
+        <weather-box />
+      </div>
+    </section>
+
+    <!-- ===== 统计卡（数据来源：设备管理 getwaport 接口） ===== -->
+    <div class="dash_stats">
+      <div v-for="item in statList" :key="item.key" class="dash_stat">
+        <span class="dash_stat_icon" :class="'is-' + item.theme">
+          <i v-if="loadingPort" class="el-icon-loading" />
+          <i v-else :class="item.icon" />
+        </span>
+        <div class="dash_stat_info">
+          <b class="dash_stat_num">
+            <odometer-num :value="item.num" :animate="statAnimated" :height="26" :font-size="26" />
+          </b>
+          <span>{{ item.name }}</span>
+        </div>
+      </div>
     </div>
+
+    <!-- ===== 图表区 ===== -->
+    <div class="dash_row">
+      <!-- 设备数据分布（与上方统计卡同源，真实接口数据） -->
+      <section class="dash_card dash_chart">
+        <div class="dash_card_hd">
+          <h2>{{ $t('sys_d012') }}</h2>
+          <span class="dash_card_sub">{{ $t('sys_d013') }}</span>
+        </div>
+        <div class="dash_bars">
+          <!-- 左侧 Y 轴刻度：上限 1 万，每 1000 一格 -->
+          <div class="dash_axis_y">
+            <span class="dash_axis_y_max">1万</span>
+            <span class="dash_axis_y_90">9000</span>
+            <span class="dash_axis_y_80">8000</span>
+            <span class="dash_axis_y_70">7000</span>
+            <span class="dash_axis_y_60">6000</span>
+            <span class="dash_axis_y_50">5000</span>
+            <span class="dash_axis_y_40">4000</span>
+            <span class="dash_axis_y_30">3000</span>
+            <span class="dash_axis_y_20">2000</span>
+            <span class="dash_axis_y_10">1000</span>
+            <span class="dash_axis_y_min">0</span>
+          </div>
+          <div v-for="(d, i) in chartData" :key="i" class="dash_bar_item">
+            <div class="dash_bar_track">
+              <span class="dash_bar_val" :class="{ 'is-peak': d.peak }">{{ d.value }}</span>
+              <div class="dash_cup_wrap">
+                <div class="dash_cup" :class="{ 'is-peak': d.peak }">
+                  <div
+                    class="dash_cup_water"
+                    :class="{ 'is-min': d.showWater && d.pct < 2 }"
+                    :style="{ height: d.pct + '%' }" />
+                  <span class="dash_cup_tick" style="bottom: 25%" />
+                  <span class="dash_cup_tick" style="bottom: 50%" />
+                  <span class="dash_cup_tick" style="bottom: 75%" />
+                </div>
+                <span class="dash_cup_rim" />
+              </div>
+            </div>
+            <div class="dash_bar_label" :class="{ 'is-peak': d.peak }">{{ d.name }}</div>
+          </div>
+          <span class="dash_bar_axis" />
+        </div>
+      </section>
+
+      <!-- 设备状态 -->
+      <section class="dash_card dash_ring">
+        <div class="dash_card_hd">
+          <h2>{{ $t('sys_d014') }}</h2>
+          <span class="dash_card_sub">{{ $t('sys_d015') }}</span>
+        </div>
+        <div class="dash_ring_wrap">
+          <div class="dash_donut" :style="donutStyle">
+            <div class="dash_donut_center">
+              <b>{{ onlineRate }}%</b>
+              <span>{{ $t('sys_d009') }}</span>
+            </div>
+          </div>
+          <ul class="dash_legend">
+            <li v-for="item in legendList" :key="item.key">
+              <span class="dash_legend_dot" :style="{ background: item.color }" />
+              <span class="dash_legend_name">{{ item.name }}</span>
+              <b>{{ item.num }}</b>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== 提示 ===== -->
+    <div class="dash_tip">
+      <i class="el-icon-warning-outline" />
+      <span>{{ $t('sys_d011') }}</span>
+    </div>
+  </div>
 </template>
 
 <script>
 import { mapGetters } from 'vuex'
+import WeatherBox from '@/components/WeatherBox/index'
+import OdometerNum from '@/components/OdometerNum/index'
+import { getwaport } from '@/api/device'
+
+// Y 轴固定上限（1 万），刻度与水位都按这个基准算
+const AXIS_MAX = 10000
+
 export default {
-    components: {},
-    data() {
-        return {
-            bannerList: [require("../../assets/banner/banner1.jpg"), require("../../assets/banner/banner2.jpg")]
-        }
+  name: 'Dashboard',
+  components: { WeatherBox, OdometerNum },
+  data() {
+    return {
+      // 统计接口加载中
+      loadingPort: false,
+      // 数字滚动动画只在首次播放
+      statAnimated: true,
+      // 统计卡：与「设备管理」页面上方四个数字保持一致
+      statList: [
+        { key: 'device', name: '设备总数', num: 0, icon: 'el-icon-s-data', theme: 'blue' },
+        { key: 'online', name: '在线设备', num: 0, icon: 'el-icon-connection', theme: 'green' },
+        { key: 'least', name: '可用设备', num: 0, icon: 'el-icon-circle-check', theme: 'cyan' },
+        { key: 'offline', name: '离线设备', num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+      ],
+      // 设备在线分布（与统计卡同源，来自 getwaport）
+      accountStat: {
+        online: 0,
+        least: 0,
+        offline: 0
+      }
+    }
+  },
+  computed: {
+    ...mapGetters(['userInfo']),
+    // 按时段变化的问候语
+    greeting() {
+      const h = new Date().getHours()
+      if (h < 5) return '夜深了'
+      if (h < 11) return '早上好'
+      if (h < 13) return '上午好'
+      if (h < 18) return '下午好'
+      return '晚上好'
     },
-    computed: {
-        ...mapGetters([
-            'userInfo'
-        ])
+    todayText() {
+      const d = new Date()
+      const week = ['日', '一', '二', '三', '四', '五', '六']
+      return `祝你今天工作愉快 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${week[d.getDay()]}`
     },
-    created() { },
-    mounted() { },
-    methods: {},
-    destroyed() { }
+    chartData() {
+      // 柱状图与上方统计卡同源，直接用同一份接口数据
+      const src = this.statList.map(item => ({
+        name: item.name,
+        value: Number(item.num) || 0
+      }))
+      // Y 轴固定上限 5 万，水位按固定刻度计算，不随数据自适应缩放
+      const max = AXIS_MAX
+      const dataMax = Math.max.apply(null, src.map(d => d.value))
+      return src.map(d => ({
+        ...d,
+        // 保留两位小数，避免小数值被四舍五入成 0
+        pct: Math.min(100, Math.round(d.value / max * 1000) / 10),
+        // 有值但比例极小时，给一个最小可见水位（约 4px），否则看着像空杯子
+        showWater: d.value > 0,
+        peak: dataMax > 0 && d.value === dataMax
+      }))
+    },
+    // 饼图口径：在线 / 离线为互斥的两类，合计 = 设备总数
+    // 「可用设备」是离线设备中还能接任务的子集，不能再单独占一块，否则重复计数
+    legendList() {
+      return [
+        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#3b6cf6' },
+        { key: 'offline', name: '离线设备', num: this.accountStat.offline, color: '#cbd9f7' }
+      ]
+    },
+    totalAccount() {
+      const a = this.accountStat
+      return a.online + a.offline
+    },
+    onlineRate() {
+      if (!this.totalAccount) return '0.0'
+      return (this.accountStat.online / this.totalAccount * 100).toFixed(1)
+    },
+    donutStyle() {
+      const total = this.totalAccount || 1
+      const p1 = this.accountStat.online / total * 100
+      return {
+        background: `conic-gradient(#3b6cf6 0 ${p1}%, #cbd9f7 ${p1}% 100%)`
+      }
+    }
+  },
+  created() {
+    this.getPortNum()
+  },
+  methods: {
+    // 设备统计接口：与设备管理页使用同一个 getwaport，取同样四个数字
+    async getPortNum() {
+      this.loadingPort = true
+      try {
+        const res = await getwaport({})
+        const port = res.data || {}
+        const device = Number(port.device_num) || 0
+        const online = Number(port.online_num) || 0
+        const least = Number(port.least_num) || 0
+        const offline = Number(port.offline_num) || 0
+        this.$set(this.statList, 0, { ...this.statList[0], num: device })
+        this.$set(this.statList, 1, { ...this.statList[1], num: online })
+        this.$set(this.statList, 2, { ...this.statList[2], num: least })
+        this.$set(this.statList, 3, { ...this.statList[3], num: offline })
+        // 环形图同步使用同一份数据
+        this.accountStat = { online, least, offline }
+      } catch (e) {
+        // 失败则保留 0，不打断页面
+      }
+      this.loadingPort = false
+    }
+  }
 }
 </script>
 
 <style lang="scss" scoped>
-.work_continer {
-    width: 100%;
-    height: 100%;
-    padding: 15px;
-    box-sizing: border-box;
-    background: #F5F7F9;
+.dash {
+  --brand: #3b6cf6;
+  --brand-soft: #eef3ff;
+  --ink: #1f2b45;
+  --ink-2: #5a6a86;
+  --ink-3: #93a1bb;
+  --line: #e8ecf4;
+  --ok: #12b76a;
 
-    .el-icon-refresh {
-        font-size: 16px;
-    }
-
-    .rotate_oading {
-        animation: rotate 1s ease-in-out infinite;
-    }
-
-    @keyframes rotate {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-
-    .upload_file {
-        display: flex;
-        width: 80px;
-        height: 44px;
-        overflow: hidden;
-        position: relative;
-        /* background:#D0EEFF;
-        border:1px solid #99D3F5; */
-        border-radius: 4px;
-        padding: 4px 0;
-        color: #000;
-        text-decoration: none;
-        text-indent: 0;
-        line-height: 20px;
-        cursor: pointer;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-    }
-
-    input[type='file'] {
-        width: 100%;
-        height: 44px;
-        opacity: 0;
-        appearance: none;
-        background-color: #c1c1c1;
-        border: none;
-        color: white;
-        cursor: pointer;
-        font-size: 16px;
-        position: absolute;
-        top: 0;
-        left: 0;
-        z-index: 1;
-    }
-
-    .index-sales {
-        display: flex;
-        width: 100%;
-        padding: 0 15px 15px 15px;
-        box-sizing: border-box;
-        border-radius: 5px;
-        background: #ffffff;
-        margin-bottom: 20px;
-        flex-direction: column;
-        justify-content: center;
-
-        .record_list {
-            width: 100%;
-            // height:calc(100% - 460px);
-            // height: 300px;
-            flex-direction: column;
-
-            .gva-pagination {
-                margin-top: 10px;
-            }
-        }
-
-        .plant_continer {
-            width: 100%;
-            display: flex;
-            gap: 30px;
-            padding: 20px 0 20px 0;
-            white-space: normal;
-            flex-wrap: wrap;
-
-            .plant_list {
-                width: 234px;
-                display: flex;
-                flex-shrink: 0;
-                padding: 14px 14px;
-                box-sizing: border-box;
-                flex-direction: column;
-                border-radius: 4px;
-                background: #ecf5ff;
-
-                .title_el {
-                    font-size: 16px;
-                    font-weight: 600;
-                }
-
-                .icon_svg {
-                    width: 32px;
-                    height: 32px;
-                    color: #e6a23c;
-                    fill: currentColor;
-                }
-
-                .item_el {
-                    width: 100%;
-                    display: flex;
-                    font-size: 14px;
-                    margin-top: 20px;
-                    align-items: center;
-                    justify-content: space-between;
-
-                    .down_el {
-                        cursor: pointer;
-                    }
-
-                    .upload_fiel {
-                        display: flex;
-                        position: relative;
-
-                        .el-button {
-                            color: #000;
-                            display: flex;
-                            align-items: center;
-                            border-color: transparent;
-                            flex-direction: column;
-                            background-color: transparent;
-                        }
-
-                        ::v-deep .el-upload-list {
-                            top: -40px;
-                            right: 0;
-                            position: absolute;
-                        }
-                    }
-
-                    ::v-deep .el-upload-dragger {
-                        width: auto;
-                        height: auto;
-                        border: none;
-                        background: transparent;
-                    }
-
-                    ::v-deep .el-icon-upload {
-                        color: #b3d8ff;
-                        margin: 0;
-                        line-height: initial;
-                        font-size: 32px;
-                    }
-
-                    .el-upload__text {
-                        color: #000;
-                    }
-                }
-            }
-
-            .plant_list:hover {
-                box-shadow: rgba(0, 0, 0, 0.1) 0px 4px 12px;
-                // box-shadow: rgba(50, 50, 93, 0.25) 0px 50px 100px -20px, rgba(0, 0, 0, 0.3) 0px 30px 60px -30px;
-                // box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
-            }
-        }
-
-        .footer_text {
-            width: 100%;
-            margin-top: 20px;
-
-            .tips_text {
-                width: 100%;
-                color: #f56c6c;
-            }
-        }
-    }
+  width: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #f4f6fb;
+  color: var(--ink);
 }
 
-.index {
-    width: 100%;
-    min-height: 100%;
+/* ================= Hero ================= */
+.dash_hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #3d6eea 0%, #5b8bf5 100%);
+  color: #fff;
 }
 
-.index-head {
-    width: 100%;
-    /* height: 133px; */
-    padding: 16px 32px 0 0;
-    box-sizing: border-box;
-    background: rgba(255, 255, 255, .7);
-    border-bottom: 1px solid #dcdfe6;
+// 装饰圆：放在左上空白处，绝不遮挡右侧天气
+.dash_hero_decor {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  pointer-events: none;
 }
 
-.index-banner {
-    img{
-        width: 100%;
-        height: auto;
-    }
+.dash_hero_decor_1 {
+  width: 200px;
+  height: 200px;
+  top: -110px;
+  left: 42%;
 }
 
-.index-head-title {
-    width: 100%;
-    height: 30px;
-    line-height: 30px;
-    font-size: 20px;
-    color: #292929;
-    margin-bottom: 16px;
+.dash_hero_decor_2 {
+  width: 120px;
+  height: 120px;
+  bottom: -70px;
+  left: 56%;
+  background: rgba(255, 255, 255, .06);
 }
 
-.index-head-centent-left {
-    width: 100%;
-    height: 70px;
+.dash_hero_left {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dash_hero_avatar {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .34);
+  box-shadow: 0 4px 12px rgba(20, 45, 110, .16);
+}
+
+// 通用人像图形：白色描边线条风格，和旁边白字统一
+.dash_avatar_svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .95;
+}
+
+.da_head {
+  fill: none;
+}
+
+.da_body {
+  fill: none;
+}
+
+.dash_hero_text {
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    line-height: 1.3;
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: rgba(226, 235, 255, .92);
+  }
+}
+
+.dash_hero_tags {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dash_hero_tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #e6f0ff;
+  background: rgba(255, 255, 255, .14);
+}
+
+.dash_dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7eeba2;
+  box-shadow: 0 0 0 3px rgba(126, 235, 162, .25);
+}
+
+.dash_hero_right {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 340px;
+  padding-left: 24px;
+  border-left: 1px solid rgba(255, 255, 255, .18);
+}
+
+/* ================= 统计卡 ================= */
+.dash_stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dash_stat {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 104px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(31, 43, 69, .05), 0 12px 32px rgba(31, 43, 69, .06);
+  transition: transform .2s, box-shadow .2s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(31, 43, 69, .07), 0 16px 40px rgba(31, 43, 69, .09);
+  }
+}
+
+.dash_stat_icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 20px;
+  border: 1px solid transparent;
+
+  &.is-blue { color: #3b6cf6; background: #eef3ff; border-color: #3b6cf6; }
+  &.is-green { color: #12b76a; background: #e8f9f1; border-color: #12b76a; }
+  &.is-cyan { color: #3b6cf6; background: #eef3ff; border-color: #3b6cf6; }
+  &.is-gray { color: #7a88a3; background: #f1f4f9; border-color: #7a88a3; }
+  &.is-orange { color: #f79009; background: #fff3e5; border-color: #f79009; }
+}
+
+.dash_stat_info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  b {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  }
+
+  // 只作用于标题，避免命中数字滚动组件内部的 span
+  > span {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// 数字滚动组件：字号通过 fontSize 参数传入，保证 1ch 格宽与字形一致
+.dash_stat_num {
+  display: block;
+}
+
+.dash_stat_trend {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: 13px;
+  color: var(--ok);
+}
+
+/* ================= 卡片通用 ================= */
+.dash_row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  // 纵向堆叠时让两张卡片等高，柱子可撑满剩余空间，避免下方大片空白
+  align-items: stretch;
+}
+
+.dash_card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(31, 43, 69, .05), 0 12px 32px rgba(31, 43, 69, .06);
+}
+
+.dash_card_hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px 0;
+
+  h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.dash_card_sub {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.dash_card_tools {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.dash_tab {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: .18s;
+
+  &:hover {
+    color: var(--brand);
+  }
+
+  &.is-on {
+    color: var(--brand);
+    background: var(--brand-soft);
+    font-weight: 600;
+  }
+}
+
+/* ================= 设备数据分布图 ================= */
+.dash_chart {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash_bars {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 250px;
+  margin: 22px 22px 0;
+  padding-left: 42px;
+  box-sizing: border-box;
+}
+
+// 左侧 Y 轴刻度：与杯子区域上下对齐
+.dash_axis_y {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 24px;
+  width: 40px;
+  pointer-events: none;
+}
+
+// 刻度文字统一居中对齐到网格线
+.dash_axis_y span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+// 每 1000 一格，共 11 格（0 ~ 1万）
+.dash_axis_y_max { top: 0; }
+.dash_axis_y_90 { top: 10%; }
+.dash_axis_y_80 { top: 20%; }
+.dash_axis_y_70 { top: 30%; }
+.dash_axis_y_60 { top: 40%; }
+.dash_axis_y_50 { top: 50%; }
+.dash_axis_y_40 { top: 60%; }
+.dash_axis_y_30 { top: 70%; }
+.dash_axis_y_20 { top: 80%; }
+.dash_axis_y_10 { top: 90%; }
+.dash_axis_y_min { top: 100%; }
+
+// 网格线：与左侧刻度对应，每 2 万一格
+.dash_bars::before {
+  content: '';
+  position: absolute;
+  left: 42px;
+  right: 0;
+  top: 0;
+  bottom: 24px;
+  pointer-events: none;
+  background-image: linear-gradient(to top, rgba(203, 214, 234, 1) 1px, transparent 1px);
+  background-size: 100% 10%;
+}
+
+// 基线：柱子踩的那条实线
+.dash_bar_axis {
+  position: absolute;
+  left: 42px;
+  right: 0;
+  bottom: 24px;
+  height: 1px;
+  background: #d7e0f2;
+}
+
+.dash_bar_item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.dash_bar_track {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+// 柱子：固定宽度 + 渐变 + 圆角
+.dash_bar_fill {
+  position: relative;
+  width: 46px;
+  max-width: 100%;
+  border-radius: 10px 10px 3px 3px;
+  background: linear-gradient(180deg, #dbe6fd 0%, #c2d3f8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+  transition: height .4s ease, filter .2s;
+
+  &.is-peak {
+    background: linear-gradient(180deg, #5b84f8 0%, #3b6cf6 100%);
+    box-shadow: 0 6px 16px rgba(59, 108, 246, .28);
+  }
+}
+
+/* ===== 杯子样式：透明杯壁 + 内部水位 ===== */
+.dash_cup_wrap {
+  position: relative;
+  width: 46px;
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+// 杯身：半透明玻璃
+.dash_cup {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #96acd4;
+  border-radius: 8px 8px 4px 4px;
+  background: rgba(255, 255, 255, .35);
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: inset 0 1px 3px rgba(150, 172, 212, .35);
+}
+
+// 杯内水位：从底部往上填充
+.dash_cup_water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #6c92e2 0%, #8fadec 100%);
+  transition: height .5s ease;
+
+  // 比例过小时给一个最小可见高度，避免看着像空杯子
+  &.is-min {
+    height: 6px !important;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, .9);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -4px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .45);
+  }
+}
+
+// 峰值杯：品牌蓝水体
+.dash_cup.is-peak {
+  border-color: #6d92f0;
+  background: rgba(240, 245, 255, .55);
+  box-shadow: inset 0 1px 3px rgba(91, 132, 248, .4);
+
+  .dash_cup_water {
+    background: linear-gradient(180deg, #5b84f8 0%, #3b6cf6 100%);
+  }
+}
+
+// 杯壁刻度线
+.dash_cup_tick {
+  position: absolute;
+  left: 3px;
+  width: 9px;
+  height: 2px;
+  background: #96acd4;
+  opacity: .8;
+}
+
+// 杯口：椭圆高光，盖在杯体顶部
+.dash_cup_rim {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -1px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(248, 251, 255, .9);
+  border: 2px solid #96acd4;
+  border-bottom-color: transparent;
+  box-sizing: border-box;
+}
+
+// 数值：常显在杯子上方
+.dash_bar_val {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #5a6a86;
+  background: #eef3ff;
+  transition: color .2s, background .2s;
+
+  &.is-peak {
+    color: #fff;
+    background: var(--brand);
+  }
+}
+
+.dash_bar_label {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color .2s;
+
+  &.is-peak {
+    color: var(--brand);
+    font-weight: 600;
+  }
+}
+
+.dash_bar_item:hover .dash_bar_label {
+  color: var(--brand);
+}
+
+/* ================= 环形图 ================= */
+.dash_ring {
+  flex: none;
+  width: 360px;
+  padding-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash_ring_wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 22px 0;
+}
+
+.dash_donut {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+}
+
+.dash_donut_center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+
+  b {
+    display: block;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+}
+
+.dash_legend {
+  width: 100%;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
     display: flex;
-    justify-content: flex-start;
     align-items: center;
-}
+    gap: 8px;
+    padding: 7px 0;
+    font-size: 13px;
+    color: var(--ink-2);
+    border-bottom: 1px dashed var(--line);
 
-.index-head-centent-left-text {
-    display: flex;
-    height: 56px;
-    align-items: center;
-}
-
-.index-head-centent-right {
-    width: 100%;
-    height: 70px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-
-    .agent-num {
-        height: 100%;
-        display: flex;
-        font-weight: 600;
-        margin: 3px 0 0 10px;
-        align-items: center;
+    &:last-child {
+      border-bottom: none;
     }
+
+    b {
+      margin-left: auto;
+      font-weight: 600;
+      color: var(--ink);
+    }
+  }
 }
 
-.icon-i {
-    width: 14px;
-    height: 14px;
-    fill: currentColor;
-    margin-right: 5px;
-    padding: 5px;
-    border-radius: 12px;
+.dash_legend_dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
 }
 
-.index-centent {
+/* ================= 提示 ================= */
+.dash_tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  color: #8a6116;
+  background: #fff8ec;
+  border: 1px solid #fde4b4;
+
+  i {
+    font-size: 16px;
+    color: #f79009;
+  }
+}
+
+/* ================= 窄屏适配 ================= */
+@media (max-width: 1100px) {
+  // 内容区变窄时 Hero 仍保持横向，天气区收窄并靠右，
+  // 避免纵向堆叠后天气被拉满整行、右侧留大片空白
+  .dash_hero {
+    gap: 16px;
+    padding: 22px 24px;
+  }
+
+  .dash_hero_right {
+    width: auto;
+    max-width: 300px;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, .18);
+  }
+
+  .dash_row {
+    flex-direction: column;
+  }
+
+  .dash_ring {
     width: 100%;
-    min-height: 100%;
-    padding: 25px;
-    box-sizing: border-box;
+  }
 }
 
-
-.el-col {
-    border-radius: 4px;
-}
-
-.grid-content {
-    border-radius: 4px;
-    min-height: 36px;
-    background: #ffffff;
-    width: 100%;
-    margin-bottom: 25px;
-}
-
-.index-centent-title {
-    width: 100%;
-    height: 52px;
-    border-bottom: 1px solid #dcdfe6;
-    display: flex;
-    align-items: center;
+@media (max-width: 860px) {
+  .dash_stats {
     flex-wrap: wrap;
-    padding: 0 15px;
-    box-sizing: border-box;
-    justify-content: space-between;
-    font-size: 14px;
-}
+  }
 
-.index-centent-title-left {
-    display: flex;
-    justify-content: flex-start;
-    font-size: 14px;
-    /* border-radius: 11px;
-    overflow: hidden; */
-}
+  .dash_stat {
+    flex: 1 1 46%;
+  }
 
-.index-centent-title-left-icon {
-    width: 12px;
-    height: 12px;
-    font-size: 12px;
-    color: #1890FF;
-    padding: 5px;
-    background: #E6F3FE;
-    /* border-radius: 11px; */
-    fill: currentColor;
-    margin-right: 10px;
-}
+  // 再窄就改成上下堆叠
+  .dash_hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
 
-.index-centent-title-left-icontwo {
-    width: 12px;
-    height: 12px;
-    font-size: 12px;
-    color: #F371FA;
-    padding: 5px;
-    background: #FDF4FD;
-    /* border-radius: 11px; */
-    fill: currentColor;
-    margin-right: 10px;
-}
-
-.index-centent-title-left-iconthree {
-    width: 12px;
-    height: 12px;
-    font-size: 12px;
-    color: #FC1D1D;
-    padding: 5px;
-    background: #FDF4FD;
-    /* border-radius: 11px; */
-    fill: currentColor;
-    margin-right: 10px;
-}
-
-.index-centent-title-left-iconfour {
-    width: 12px;
-    height: 12px;
-    font-size: 12px;
-    color: #18B2FA;
-    padding: 5px;
-    background: #FDF4FD;
-    /* border-radius: 11px; */
-    fill: currentColor;
-    margin-right: 10px;
-}
-
-.index-centent-title-right {
-    color: #3CA0FD;
-    cursor: pointer;
-}
-
-.index-centent-box {
+  .dash_hero_right {
     width: 100%;
-    padding: 15px 15px 0;
-    box-sizing: border-box;
+    max-width: none;
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, .18);
+  }
 }
 </style>

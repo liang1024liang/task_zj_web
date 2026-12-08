@@ -18,32 +18,68 @@ import { getToken } from '@/utils/auth'
  */
 const baseUrl = process.env.NODE_ENV === 'production' ? `${process.env.VUE_APP_BASE_PATH}${process.env.VUE_APP_SERVER_PORT ? ':' + process.env.VUE_APP_SERVER_PORT : ''}` : '/api'
 
-// 真实后端地址（开发环境也拿得到，用于日志/调试/展示）
-export const realBaseUrl = process.env.VUE_APP_BASE_PATH
-  ? `${process.env.VUE_APP_BASE_PATH}${process.env.VUE_APP_SERVER_PORT ? ':' + process.env.VUE_APP_SERVER_PORT : ''}`
-  : ''
-
-// 是否走了本地代理
-export const isProxy = process.env.NODE_ENV !== 'production'
-
-// 打印当前实际请求的后端地址和端口
-console.info(
-  `%c[接口配置] ${isProxy ? '本地代理模式' : '直连模式'}`,
-  'color:#409eff;font-weight:bold',
-  `\n  浏览器请求地址: ${location.origin}${baseUrl}`,
-  `\n  实际后端地址  : ${realBaseUrl || '(未配置 VUE_APP_BASE_PATH)'}`,
-  `\n  后端端口      : ${process.env.VUE_APP_SERVER_PORT || '(默认 80/443)'}`,
-  `\n  WebSocket     : ${process.env.VUE_APP_BASE_WS || '(未配置)'}`
-)
-
 // 创建独立实例，不污染全局 axios
 const service = axios.create({
   baseURL: baseUrl,
-  timeout: 5 * 60 * 1000,
   headers: {
     'Content-Type': 'application/json'
   }
 })
+
+/**
+ * ---------------------------
+ * ④ 重试配置（网络不稳时的兜底）
+ * ---------------------------
+ * 项目所有接口都是 POST，没法用 HTTP 方法区分读写，
+ * 所以这里用白名单圈出"纯查询"接口才允许重试，
+ * 写操作（新增/编辑/删除/上传/下发消息）一律不重试，避免重复执行。
+ */
+
+// 允许重试的接口前缀（只读查询类）
+const RETRYABLE_URL = [
+  /^\/material\/get/,
+  /^\/account\/get/,
+  /^\/device\/get/,
+  /^\/ip\/get/,
+  /^\/work\/get/,
+  /^\/speech\/get/,
+  /^\/myspeech\/get/,
+  /^\/customer\/get/,
+  /^\/datapack\/get/,
+  /^\/sendmsg\/get/,
+  /^\/adminmember\/(getuserinfo|rolelist)/
+]
+
+// 默认重试次数（不含首次请求）
+const DEFAULT_RETRY_COUNT = 2
+
+// 判断该接口是否允许重试
+function isRetryableUrl(url) {
+  if (!url) return false
+  // 去掉查询串和 token
+  const path = url.split('?')[0]
+  return RETRYABLE_URL.some(re => re.test(path))
+}
+
+// 是否是文件上传请求（FormData），这类请求耗时长，不做短超时也不重试
+function isUploadRequest(config) {
+  if (!config) return false
+  if (config.data instanceof FormData) return true
+  return /upload/i.test(config.url || '')
+}
+
+// 判断这个错误是否值得重试（网络错误/超时/5xx/限流）
+function isRetryableError(err) {
+  if (!err || !err.config) return false
+  const status = err.response && err.response.status
+  // 没有 response：断网、请求被中断、超时
+  if (!err.response) return true
+  // 服务端错误
+  if (status >= 500 && status < 600) return true
+  // 限流
+  if (status === 429) return true
+  return false
+}
 
 /**
  * ② 请求拦截器
@@ -56,7 +92,21 @@ service.interceptors.request.use((config) => {
      */
     if (getToken()) {
       const joinChar = config.url.includes('?') ? '&' : '?'
-      config.url += `${joinChar}token=${getToken()}`
+      // 重试时 url 上已经有 token 了，避免重复拼接成 ?token=xxx?token=xxx
+      if (!/[?&]token=/.test(config.url)) {
+        config.url += `${joinChar}token=${getToken()}`
+      }
+    }
+
+    /**
+     * ---------------------------
+     * 超时处理：上传用长超时，普通请求用短超时
+     * ---------------------------
+     */
+    if (config.timeout === undefined || config.timeout === null) {
+      config.timeout = isUploadRequest(config)
+        ? 5 * 60 * 1000   // 上传大文件：5 分钟
+        : 60 * 1000       // 普通请求：60 秒
     }
 
     /**
@@ -68,19 +118,6 @@ service.interceptors.request.use((config) => {
       config.params = config.data
       delete config.data
     }
-
-    // 调试用：打印每个请求最终打到哪里（开发环境把 /api 还原成真实地址）
-    if (process.env.NODE_ENV !== 'production') {
-      const fullUrl = config.url.startsWith('http')
-        ? config.url
-        : `${realBaseUrl}${config.url.replace(/^\/api/, '')}`
-      console.log(
-        `%c→ ${(config.method || 'get').toUpperCase()}`,
-        'color:#67c23a;font-weight:bold',
-        ` ${fullUrl}`
-      )
-    }
-
     return config
   },
   (error) => Promise.reject(error)
@@ -130,6 +167,38 @@ service.interceptors.response.use(
     return res
   },
   (error) => {
+    const config = error.config
+
+    /**
+     * ---------------------------
+     * 网络异常重试（只对查询类接口）
+     * ---------------------------
+     */
+    if (config && !config.__hasRetried && isRetryableError(error)) {
+      const url = config.url || ''
+      // 重试次数：接口可单独指定，默认 DEFAULT_RETRY_COUNT
+      const maxRetry = config.retry !== undefined ? config.retry : DEFAULT_RETRY_COUNT
+      const retried = config.__retryCount || 0
+
+      // 文件上传不重试（重传大文件代价太大，且可能已写入一半）
+      if (!isUploadRequest(config) && maxRetry > 0 && retried < maxRetry && isRetryableUrl(url)) {        config.__hasRetried = true
+        config.__retryCount = retried + 1
+        // 指数退避：1s -> 2s -> 4s
+        const delay = (config.retryDelay || 1000) * Math.pow(2, retried)
+
+        console.warn(
+          `[request retry] ${config.method ? config.method.toUpperCase() : ''} ${url} ` +
+          `第 ${config.__retryCount} 次重试，${delay}ms 后重发`
+        )
+
+        return new Promise(resolve => {
+          setTimeout(() => {
+            resolve(service(config))
+          }, delay)
+        })
+      }
+    }
+
     console.error('Axios Error:', error)
 
     Message({

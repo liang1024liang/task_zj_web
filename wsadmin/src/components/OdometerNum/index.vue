@@ -1,22 +1,26 @@
 <template>
-  <span class="odo_num">
+  <span
+    class="odo_num"
+    :style="{ height: height + 'px', fontSize: fontSize + 'px' }">
     <span
       v-for="(digit, idx) in digits"
       :key="idx"
-      class="odo_digit">
+      class="odo_digit"
+      :style="{ height: height + 'px' }">
       <span class="odo_strip" :style="stripStyle(idx)">
         <span
           v-for="(cell, cidx) in digit.cells"
           :key="cidx"
-          class="odo_cell">{{ cell }}</span>
+          class="odo_cell"
+          :style="{ height: height + 'px', lineHeight: height + 'px' }">{{ cell }}</span>
       </span>
     </span>
   </span>
 </template>
 
 <script>
-// 每个数字位的高度（px），必须与样式里的 .odo_cell 高度一致
-const DIGIT_HEIGHT = 34
+// 默认每个数字位的高度（px），必须与样式里的 .odo_cell 高度一致
+const DEFAULT_HEIGHT = 34
 const DURATION = 1400
 
 export default {
@@ -31,6 +35,17 @@ export default {
     animate: {
       type: Boolean,
       default: false
+    },
+    // 数字位高度（px），不同页面可传不同尺寸
+    height: {
+      type: Number,
+      default: DEFAULT_HEIGHT
+    },
+    // 数字字号（px），必须与调用处的 .odo_num 字号一致，
+    // 否则 1ch 的格宽会与字形宽度对不上，数字会被压扁
+    fontSize: {
+      type: Number,
+      default: 28
     }
   },
   data() {
@@ -77,7 +92,7 @@ export default {
       const digit = this.digits[idx];
       if (!digit) return {};
       return {
-        transform: 'translateY(' + (-digit.offset * DIGIT_HEIGHT) + 'px)'
+        transform: 'translateY(' + (-digit.offset * this.height) + 'px)'
       };
     },
     // 根据当前状态决定是播动画还是直接显示
@@ -112,7 +127,7 @@ export default {
           // 逐位错开，十位先动、个位跟上
           strip.style.transitionDelay = (i * 90) + 'ms';
           const digit = this.digits[i];
-          strip.style.transform = 'translateY(' + (-digit.offset * DIGIT_HEIGHT) + 'px)';
+          strip.style.transform = 'translateY(' + (-digit.offset * this.height) + 'px)';
         });
         // 动画结束后清掉 transition，之后数值变化直接跳变，不再播放
         setTimeout(() => {
@@ -131,14 +146,14 @@ export default {
 .odo_num {
   display: inline-flex;
   align-items: flex-start;
-  height: 34px;
   overflow: hidden;
+  font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 600;
 }
 
 .odo_digit {
   position: relative;
   width: 1ch;
-  height: 34px;
   overflow: hidden;
 }
 
@@ -153,8 +168,6 @@ export default {
 }
 
 .odo_cell {
-  height: 34px;
-  line-height: 34px;
   text-align: center;
 }
 </style>

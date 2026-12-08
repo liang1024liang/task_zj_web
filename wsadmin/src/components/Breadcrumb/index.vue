@@ -34,20 +34,8 @@ export default {
     getBreadcrumb() {
       // only show routes with meta.title
       let matched = this.$route.matched.filter(item => item.meta && item.meta.title)
-      const first = matched[0]
-
-      if (!this.isDashboard(first)) {
-        matched = [{ path: '/dashboard', meta: { title: 'Dashboard' }}].concat(matched)
-      }
 
       this.levelList = matched.filter(item => item.meta && item.meta.title && item.meta.breadcrumb !== false)
-    },
-    isDashboard(route) {
-      const name = route && route.name
-      if (!name) {
-        return false
-      }
-      return name.trim().toLocaleLowerCase() === 'Dashboard'.toLocaleLowerCase()
     },
     pathCompile(path) {
       // To solve this problem https://github.com/PanJiaChen/vue-element-admin/issues/561
@@ -69,7 +57,7 @@ export default {
 
 <style lang="scss" scoped>
 /* 面包屑 —— 对齐参考站 .n-breadcrumb
-   普通项 #767c82，末项 #333639，分隔符 margin 0 8px */
+   普通项 #767c82，末项 #333639（更深），分隔符 margin 0 8px */
 .app-breadcrumb.el-breadcrumb {
   display: inline-block;
   font-size: 14px;
@@ -92,9 +80,15 @@ export default {
     font-weight: 400;
   }
 
-  ::v-deep .el-breadcrumb__item:last-child .el-breadcrumb__inner {
-    color: #333639;
-    font-weight: 400;
+  /* 末级：颜色更深（参考站 #333639）
+     注意：末级渲染的是 .no-redirect 这个 span，它自身带 color，
+     会盖掉 .el-breadcrumb__inner 上的颜色，所以两级都要写。 */
+  ::v-deep .el-breadcrumb__item:last-child {
+    .el-breadcrumb__inner,
+    .no-redirect {
+      color: #333639;
+      font-weight: 400;
+    }
   }
 
   ::v-deep .el-breadcrumb__separator {

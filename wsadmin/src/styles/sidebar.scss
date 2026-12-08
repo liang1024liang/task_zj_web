@@ -117,7 +117,7 @@
       width: 22px;
       height: 22px;
       margin-right: 8px;
-      color: #1f2225;
+      color: #333639;
     }
     .menu-solar-svg {
       display: block;
@@ -136,15 +136,16 @@
       padding-right: 18px !important;
       font-size: 14px;
       font-weight: 400;
+      letter-spacing: normal;
       color: $menuText;
       background: transparent;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      /* 上下间距：一级 2px / 4px */
-      margin-top: 2px;
-      margin-bottom: 4px;
+      /* 上下间距：参考站 .n-menu-item margin-top 6px */
+      margin-top: 6px;
+      margin-bottom: 0;
       transition: border-color .3s, background-color .3s, color .3s;
     }
 
@@ -178,7 +179,7 @@
       font-size: 20px;
       text-align: center;
       vertical-align: middle;
-      color: #1f2225;
+      color: #333639;
     }
 
     // hover：只改背景色，文字/图标颜色一律不变
@@ -198,11 +199,11 @@
     }
     .el-menu-item:hover i,
     .el-submenu__title:hover i {
-      color: #1f2225;
+      color: #333639;
     }
     .el-menu-item:hover .menu-solar-icon,
     .el-submenu__title:hover .menu-solar-icon {
-      color: #1f2225;
+      color: #333639;
     }
 
     // 选中态
@@ -229,9 +230,15 @@
       background-color: $subMenuActive;
     }
 
-    // 分组标题：未选中时与其他项同色
+    // 分组标题：父级选中时也带主色
     .is-active>.el-submenu__title {
-      color: $menuText !important;
+      color: $menuActiveText !important;
+
+      i,
+      .svg-icon,
+      .menu-solar-icon {
+        color: $menuActiveText;
+      }
     }
 
     // 分组展开后的子菜单
@@ -247,9 +254,9 @@
       line-height: 42px;
       padding-left: 36px !important;
       padding-right: 18px !important;
-      /* 上下间距：二级 3px / 5px */
-      margin-top: 3px;
-      margin-bottom: 5px;
+      /* 上下间距：二级同参考站 margin-top 6px */
+      margin-top: 6px;
+      margin-bottom: 0;
     }
 
     // 展开箭头

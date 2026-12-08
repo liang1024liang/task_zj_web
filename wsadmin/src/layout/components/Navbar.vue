@@ -5,12 +5,12 @@
     <!-- <breadcrumb id="breadcrumb-container" class="breadcrumb-container" /> -->
     <!-- 左侧：折叠按钮 + 面包屑（对齐参考站顶栏） -->
     <div class="navbar-left">
-      <i
+      <!-- <i
         :class="sidebar.opened ? 'el-icon-fold' : 'el-icon-expand'"
         class="collapse-btn"
         title="折叠/展开菜单"
         @click="toggleSideBar"
-      >{{ '' }}</i>
+      >{{ '' }}</i> -->
       <breadcrumb id="breadcrumb-container" class="breadcrumb-container" />
     </div>
     <div class="right-menu">
@@ -33,14 +33,14 @@
       </el-tooltip>
 
       <!-- 刷新按钮（蓝色圆形箭头） -->
-      <span class="icon-btn refresh-btn" title="刷新" @click="onRefresh">
+      <!-- <span class="icon-btn refresh-btn" title="刷新" @click="onRefresh">
         <svg viewBox="0 0 1024 1024" width="20" height="20">
           <path
             fill="currentColor"
             d="M512 128a384 384 0 1 1-357.5 240.8l72.7 27.2A300 300 0 1 0 512 212v84h-80l62.4-62.4 62.4 62.4H512v-84z"
           />
         </svg>
-      </span>
+      </span> -->
 
       <!-- 全屏按钮（18px 细线条四角箭头，对齐参考站） -->
       <span
@@ -72,12 +72,12 @@
           {{ $t('sys_l107') }}
         </span>
       </div>
-      <div class="sys_use_time">
+      <!-- <div class="sys_use_time">
         {{ $t('sys_l019') }}：
         <span :class="{'expire_tips':expireTime}">
           {{ userInfo.valid_time > 0 ? $baseFun.resetTime(userInfo.valid_time * 1000) : 0 }}
         </span>
-      </div>
+      </div> -->
       <!-- <template v-if="device!=='mobile'"> -->
       <!-- <search id="header-search" class="right-menu-item" /> -->
       <error-log class="errLog-container right-menu-item hover-effect" />
@@ -347,7 +347,7 @@ export default {
   .navbar-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    //gap: 14px;
     height: 100%;
   }
 
