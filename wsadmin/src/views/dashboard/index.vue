@@ -73,12 +73,12 @@
           </div>
           <div v-for="(d, i) in chartData" :key="i" class="dash_bar_item">
             <div class="dash_bar_track">
-              <span class="dash_bar_val" :class="{ 'is-peak': d.peak }">{{ d.value }}</span>
+              <span class="dash_bar_val" :class="['is-' + d.color, { 'is-peak': d.peak }]">{{ formatNumber(d.value) }}</span>
               <div class="dash_cup_wrap">
-                <div class="dash_cup" :class="{ 'is-peak': d.peak }">
+                <div class="dash_cup" :class="['is-' + d.color, { 'is-peak': d.peak }]">
                   <div
                     class="dash_cup_water"
-                    :class="{ 'is-min': d.showWater && d.pct < 2 }"
+                    :class="['is-' + d.color, { 'is-min': d.showWater && d.pct < 2 }]"
                     :style="{ height: d.pct + '%' }" />
                   <span class="dash_cup_tick" style="bottom: 25%" />
                   <span class="dash_cup_tick" style="bottom: 50%" />
@@ -110,7 +110,7 @@
             <li v-for="item in legendList" :key="item.key">
               <span class="dash_legend_dot" :style="{ background: item.color }" />
               <span class="dash_legend_name">{{ item.name }}</span>
-              <b>{{ item.num }}</b>
+              <b>{{ formatNumber(item.num) }}</b>
             </li>
           </ul>
         </div>
@@ -183,8 +183,9 @@ export default {
       // Y 轴固定上限 5 万，水位按固定刻度计算，不随数据自适应缩放
       const max = AXIS_MAX
       const dataMax = Math.max.apply(null, src.map(d => d.value))
-      return src.map(d => ({
+      return src.map((d, i) => ({
         ...d,
+        color: ['blue', 'green', 'cyan', 'gray'][i],
         // 保留两位小数，避免小数值被四舍五入成 0
         pct: Math.min(100, Math.round(d.value / max * 1000) / 10),
         // 有值但比例极小时，给一个最小可见水位（约 4px），否则看着像空杯子
@@ -196,8 +197,8 @@ export default {
     // 「可用设备」是离线设备中还能接任务的子集，不能再单独占一块，否则重复计数
     legendList() {
       return [
-        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#3b6cf6' },
-        { key: 'offline', name: '离线设备', num: this.accountStat.offline, color: '#cbd9f7' }
+        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#12b76a' },
+        { key: 'offline', name: '离线设备', num: this.accountStat.offline, color: '#aeb8c9' }
       ]
     },
     totalAccount() {
@@ -212,7 +213,7 @@ export default {
       const total = this.totalAccount || 1
       const p1 = this.accountStat.online / total * 100
       return {
-        background: `conic-gradient(#3b6cf6 0 ${p1}%, #cbd9f7 ${p1}% 100%)`
+        background: `conic-gradient(#12b76a 0 ${p1}%, #aeb8c9 ${p1}% 100%)`
       }
     }
   },
@@ -240,6 +241,10 @@ export default {
         // 失败则保留 0，不打断页面
       }
       this.loadingPort = false
+    },
+    formatNumber(value) {
+      const number = Number(value) || 0
+      return number.toLocaleString('en-US')
     }
   }
 }
@@ -714,15 +719,41 @@ export default {
   }
 }
 
-// 峰值杯：品牌蓝水体
-.dash_cup.is-peak {
+// 四个指标使用不同色系，峰值仅增强当前颜色，不再统一变成蓝色
+.dash_cup.is-blue {
   border-color: #6d92f0;
   background: rgba(240, 245, 255, .55);
-  box-shadow: inset 0 1px 3px rgba(91, 132, 248, .4);
+}
 
-  .dash_cup_water {
-    background: linear-gradient(180deg, #5b84f8 0%, #3b6cf6 100%);
-  }
+.dash_cup.is-green {
+  border-color: #70cda1;
+  background: rgba(239, 251, 245, .6);
+}
+
+.dash_cup.is-cyan {
+  border-color: #67c7d9;
+  background: rgba(237, 250, 252, .7);
+}
+
+.dash_cup.is-gray {
+  border-color: #aeb8c9;
+  background: rgba(244, 246, 249, .7);
+}
+
+.dash_cup_water.is-blue {
+  background: linear-gradient(180deg, #6d92f0 0%, #3b6cf6 100%);
+}
+
+.dash_cup_water.is-green {
+  background: linear-gradient(180deg, #42c98a 0%, #12b76a 100%);
+}
+
+.dash_cup_water.is-cyan {
+  background: linear-gradient(180deg, #48c4d5 0%, #159bb2 100%);
+}
+
+.dash_cup_water.is-gray {
+  background: linear-gradient(180deg, #aeb8c9 0%, #7a88a3 100%);
 }
 
 // 杯壁刻度线
@@ -752,7 +783,7 @@ export default {
 // 数值：常显在杯子上方
 .dash_bar_val {
   position: absolute;
-  top: -26px;
+  top: -24px;
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 9px;
@@ -761,13 +792,32 @@ export default {
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
-  color: #5a6a86;
+  color: #365fc4;
   background: #eef3ff;
   transition: color .2s, background .2s;
 
+  &.is-green {
+    color: #0b8f56;
+    background: #e8f9f1;
+  }
+
+  &.is-cyan {
+    color: #11869b;
+    background: #e8f8fb;
+  }
+
+  &.is-gray {
+    color: #66748c;
+    background: #f1f4f9;
+  }
+
   &.is-peak {
     color: #fff;
-    background: var(--brand);
+
+    &.is-blue { background: #3b6cf6; }
+    &.is-green { background: #12b76a; }
+    &.is-cyan { background: #159bb2; }
+    &.is-gray { background: #7a88a3; }
   }
 }
 
@@ -824,14 +874,14 @@ export default {
     display: block;
     font-size: 26px;
     font-weight: 700;
-    color: var(--ink);
+    color: #d8f7e6;
   }
 
   span {
     display: block;
     margin-top: 2px;
     font-size: 12px;
-    color: var(--ink-3);
+    color: #b7ebcc;
   }
 }
 

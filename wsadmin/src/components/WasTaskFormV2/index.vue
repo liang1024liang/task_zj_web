@@ -436,7 +436,7 @@ export default {
         groupNum: 0,
         task_name: '',
         group_id: '',
-        group1_num: '',
+        group1_num: 5,
         data_pack_id: '',
         cpicture: '',
         group_type: 1,

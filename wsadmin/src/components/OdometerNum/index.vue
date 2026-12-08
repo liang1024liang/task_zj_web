@@ -6,8 +6,11 @@
       v-for="(digit, idx) in digits"
       :key="idx"
       class="odo_digit"
+      :class="{ 'odo_separator': digit.separator }"
+      :data-digit-index="idx"
       :style="{ height: height + 'px' }">
-      <span class="odo_strip" :style="stripStyle(idx)">
+      <template v-if="digit.separator">{{ digit.char }}</template>
+      <span v-else class="odo_strip" :style="stripStyle(digit)">
         <span
           v-for="(cell, cidx) in digit.cells"
           :key="cidx"
@@ -61,9 +64,13 @@ export default {
       // 数值为 0 或空时显示一位 0，不做补零（3 台就显示 3，不是 03）
       if (!str || str === '0' || !Number(this.value)) str = '0';
 
-      return str.split('').map(ch => {
-        const d = Number(ch);
-        const cells = [];
+      const formatted = Number(str).toLocaleString('en-US')
+      return formatted.split('').map(ch => {
+        if (ch === ',') {
+          return { separator: true, char: ',' }
+        }
+        const d = Number(ch)
+        const cells = []
         for (let k = 0; k < 20; k++) {
           cells.push(k % 10);
         }
@@ -88,9 +95,8 @@ export default {
   },
   methods: {
     // 每一位的 transform
-    stripStyle(idx) {
-      const digit = this.digits[idx];
-      if (!digit) return {};
+    stripStyle(digit) {
+      if (!digit || digit.separator) return {};
       return {
         transform: 'translateY(' + (-digit.offset * this.height) + 'px)'
       };
@@ -124,9 +130,11 @@ export default {
       setTimeout(() => {
         strips.forEach((strip, i) => {
           strip.style.transition = 'transform ' + DURATION + 'ms cubic-bezier(.22, 1, .36, 1)';
-          // 逐位错开，十位先动、个位跟上
+          // 逐位错开，十位先动、个位跟上；分隔符不占滚动位
           strip.style.transitionDelay = (i * 90) + 'ms';
-          const digit = this.digits[i];
+          const index = Number(strip.parentNode.getAttribute('data-digit-index'));
+          const digit = this.digits[index];
+          if (!digit || digit.separator) return;
           strip.style.transform = 'translateY(' + (-digit.offset * this.height) + 'px)';
         });
         // 动画结束后清掉 transition，之后数值变化直接跳变，不再播放
@@ -155,6 +163,12 @@ export default {
   position: relative;
   width: 1ch;
   overflow: hidden;
+}
+
+.odo_separator {
+  overflow: visible;
+  width: .45ch;
+  text-align: center;
 }
 
 .odo_strip {
