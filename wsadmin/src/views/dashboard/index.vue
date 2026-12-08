@@ -2,8 +2,17 @@
   <div class="dash">
     <!-- ===== 顶部 Hero：问候语 + 天气 ===== -->
     <section class="dash_hero">
-      <span class="dash_hero_decor dash_hero_decor_1" />
-      <span class="dash_hero_decor dash_hero_decor_2" />
+      <!-- 动效背景：半透明光斑 + 流动波浪，纯 CSS/SVG，不依赖图片 -->
+      <span class="dash_hero_bg" aria-hidden="true">
+        <span class="dash_hero_blob dash_hero_blob_1" />
+        <span class="dash_hero_blob dash_hero_blob_2" />
+        <span class="dash_hero_blob dash_hero_blob_3" />
+        <span class="dash_hero_shine" />
+        <svg class="dash_hero_wave" viewBox="0 0 1440 160" preserveAspectRatio="none">
+          <path d="M0 96C120 64 240 128 360 112 480 96 600 32 720 48 840 64 960 128 1080 112 1200 96 1320 48 1440 64V160H0Z" />
+          <path d="M0 128C120 96 240 160 360 144 480 128 600 64 720 80 840 96 960 160 1080 144 1200 128 1320 80 1440 96V160H0Z" />
+        </svg>
+      </span>
 
       <div class="dash_hero_left">
         <!-- 通用人像头像：白色线条风格 -->
@@ -281,27 +290,109 @@ export default {
   color: #fff;
 }
 
-// 装饰圆：放在左上空白处，绝不遮挡右侧天气
-.dash_hero_decor {
+// ===== 动效背景：半透明光斑 + 波浪，全部 pointer-events: none，不遮挡内容 =====
+.dash_hero_bg {
   position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .08);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.dash_hero_decor_1 {
-  width: 200px;
-  height: 200px;
-  top: -110px;
-  left: 42%;
+.dash_hero_blob {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 70%);
+  will-change: transform;
+  animation: heroFloat 14s ease-in-out infinite;
 }
 
-.dash_hero_decor_2 {
+.dash_hero_blob_1 {
+  width: 260px;
+  height: 260px;
+  top: -120px;
+  left: 38%;
+  opacity: .55;
+  animation-duration: 16s;
+}
+
+.dash_hero_blob_2 {
+  width: 180px;
+  height: 180px;
+  bottom: -100px;
+  left: 54%;
+  opacity: .4;
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+
+.dash_hero_blob_3 {
   width: 120px;
   height: 120px;
-  bottom: -70px;
-  left: 56%;
-  background: rgba(255, 255, 255, .06);
+  top: 10px;
+  left: 72%;
+  opacity: .35;
+  animation-duration: 18s;
+  animation-delay: -8s;
+}
+
+// 斜向流光：缓慢横扫，模拟高光掠过
+.dash_hero_shine {
+  position: absolute;
+  top: -60%;
+  left: -30%;
+  width: 40%;
+  height: 220%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .16) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: rotate(12deg);
+  animation: heroShine 9s ease-in-out infinite;
+}
+
+// 底部波浪：两层错位平移，形成缓慢流动
+.dash_hero_wave {
+  position: absolute;
+  left: -10%;
+  bottom: 0;
+  width: 120%;
+  height: 90px;
+  animation: heroWave 18s linear infinite;
+}
+
+.dash_hero_wave path:first-child {
+  fill: rgba(255, 255, 255, .1);
+}
+
+.dash_hero_wave path:last-child {
+  fill: rgba(255, 255, 255, .06);
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(24px, -18px, 0) scale(1.08); }
+  66% { transform: translate3d(-16px, 14px, 0) scale(.94); }
+}
+
+@keyframes heroShine {
+  0% { transform: translate(-40%, 0) rotate(12deg); opacity: 0; }
+  20% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(340%, 0) rotate(12deg); opacity: 0; }
+}
+
+@keyframes heroWave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-8.333%); }
+}
+
+// 尊重系统「减少动态效果」设置
+@media (prefers-reduced-motion: reduce) {
+  .dash_hero_blob,
+  .dash_hero_shine,
+  .dash_hero_wave {
+    animation: none;
+  }
 }
 
 .dash_hero_left {
@@ -394,9 +485,7 @@ export default {
   position: relative;
   z-index: 1;
   flex: none;
-  width: 340px;
-  padding-left: 24px;
-  border-left: 1px solid rgba(255, 255, 255, .18);
+  width: 420px;
 }
 
 /* ================= 统计卡 ================= */
@@ -949,9 +1038,7 @@ export default {
 
   .dash_hero_right {
     width: auto;
-    max-width: 300px;
-    padding-left: 16px;
-    border-left: 1px solid rgba(255, 255, 255, .18);
+    max-width: 360px;
   }
 
   .dash_row {

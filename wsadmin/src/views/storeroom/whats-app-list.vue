@@ -666,7 +666,7 @@ export default {
         limit: this.model1.limit,
         account: this.model1.account, // 账号
         group_id: this.model1.group_id, // 分组
-        lang: this.model1.lang, // 语言/国家
+        lang: (this.model1.lang || '').toUpperCase(), // 语言/国家，统一转大写传后端
         supportedActions: this.model1.isSend // 语言/国家
       }
       // 选“全部”时不传该参数

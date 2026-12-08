@@ -298,14 +298,19 @@ function browserGeo() {
 <style lang="scss" scoped>
 .wd {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 6px 0;
 }
 
 .wd_now {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .wd_icon {
@@ -366,59 +371,90 @@ function browserGeo() {
 }
 
 .wd_desc {
-  margin-top: 3px;
+  margin-top: 6px;
   font-size: 12.5px;
 }
 
 .wd_meta {
-  margin-top: 2px;
+  margin-top: 5px;
   font-size: 11.5px;
+  line-height: 1.5;
   opacity: .8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-all;
+}
+
+.wd_days {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  padding-left: 14px;
+  margin-left: 16px;
+  border-left: 1px solid rgba(255, 255, 255, .25);
 }
 
 .wd_days_t {
   font-size: 11.5px;
   opacity: .75;
+  margin-bottom: 8px;
+  white-space: nowrap;
 }
 
 .wd_day_list {
-  display: flex;
-  gap: 8px;
+  display: block;
 }
 
-// 预报格固定宽度，靠左排列，不随容器拉伸铺满
+// 预报格：竖排，每行一行文字，兼容性优先（不用 flex/gap）
 .wd_day {
-  flex: 0 0 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
+  box-sizing: border-box;
   padding: 5px 9px;
+  margin-bottom: 6px;
   border-radius: 8px;
   background: rgba(255, 255, 255, .16);
   font-size: 11.5px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.wd_day:last-child {
+  margin-bottom: 0;
 }
 
 .wd_day_name {
-  flex: none;
+  margin-right: 4px;
 }
 
 .wd_day_temp {
-  flex: none;
   font-weight: 600;
+  margin-right: 4px;
 }
 
 .wd_day_desc {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
   opacity: .85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+// 窄屏回落为上下排列，避免右侧列挤压主信息
+@media (max-width: 380px) {
+  .wd {
+    display: block;
+  }
+
+  .wd_days {
+    width: auto;
+    margin: 8px 0 0;
+    padding: 8px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, .25);
+  }
+
+  .wd_day_list {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .wd_day {
+    flex: 1 1 30%;
+    margin: 0 4px 4px 0;
+  }
 }
 
 /* ===== 深色文字（白底卡片） ===== */
@@ -437,6 +473,10 @@ function browserGeo() {
   .wd_cloud {
     fill: #dbe4f5;
     stroke: #a9bbdb;
+  }
+
+  .wd_days {
+    border-left-color: #e3e9f4;
   }
 
   .wd_day {
