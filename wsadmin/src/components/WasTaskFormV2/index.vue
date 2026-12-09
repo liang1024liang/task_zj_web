@@ -730,12 +730,12 @@ export default {
         if (this.isFastMode) {
           delete params.interval_time
         }
-        // this.isLoading = true
-        // addsendmsgtask(params).then(res => {
-        //   this.isLoading = false
-        //   if (res.code != 0) return
-        //   this.$emit('success')
-        // })
+        this.isLoading = true
+        addsendmsgtask(params).then(res => {
+          this.isLoading = false
+          if (res.code != 0) return
+          this.$emit('success')
+        })
       })
     },
     submitLink(formName) {
