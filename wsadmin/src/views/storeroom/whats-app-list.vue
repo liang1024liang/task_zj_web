@@ -666,8 +666,8 @@ export default {
         limit: this.model1.limit,
         account: this.model1.account, // 账号
         group_id: this.model1.group_id, // 分组
-        lang: (this.model1.lang || '').toUpperCase(), // 语言/国家，统一转大写传后端
-        supportedActions: this.model1.isSend // 语言/国家
+        supportedActions: this.model1.isSend, // 语言/国家
+        countryCode: (this.model1.lang || '').toUpperCase(),
       }
       // 选“全部”时不传该参数
       if (this.model1.onlineState) {
@@ -700,8 +700,6 @@ export default {
           item.isSend = !!item.supportedActions && item.supportedActions.includes('send_message') ? 'send_message' : 'notify';
           return item;
         });
-        console.log(this.accountDataList);
-        
       })
     },
     async initNumberGroup() {
