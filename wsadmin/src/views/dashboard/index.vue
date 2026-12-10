@@ -844,7 +844,8 @@ export default {
   border: 1.5px dashed #e8a34d;
 
   .dash_bars::before {
-    background-image: linear-gradient(to top, rgba(232, 197, 160, .8) 1px, transparent 1px);
+    // 浅橘色虚线刻度（虚线由 .dash_bars::before 的 mask 统一遮罩出断续效果）
+    background-image: linear-gradient(to top, rgba(232, 197, 160, .45) 1px, transparent 1px);
   }
   .dash_bar_axis { background: #e3c496; }
 }
@@ -895,7 +896,7 @@ export default {
 .dash_axis_y_10 { top: 90%; }
 .dash_axis_y_min { top: 100%; }
 
-// 网格线：与左侧刻度对应，每 2 万一格
+// 网格线：与左侧刻度对应，每 2 万一格（浅色虚线，不太深）
 .dash_bars::before {
   content: '';
   position: absolute;
@@ -904,8 +905,11 @@ export default {
   top: 0;
   bottom: 24px;
   pointer-events: none;
-  background-image: linear-gradient(to top, rgba(203, 214, 234, 1) 1px, transparent 1px);
+  background-image: linear-gradient(to top, rgba(203, 214, 234, .45) 1px, transparent 1px);
   background-size: 100% 10%;
+  // 横向断续遮罩，把实线变成虚线；右图今日新增只换颜色、共用此虚线效果
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
 }
 
 // 基线：柱子踩的那条实线
