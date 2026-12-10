@@ -151,9 +151,9 @@
                 <transition-group name="fade">
                   <div
                     v-for="(item, idx) in numberGroupList"
-                    :key="idx"
-                    :class="['group_item', model1.group_id === item.id ? 'group_active' : '']"
-                    :draggable="true"
+                    :key="item.id || idx"
+                    :class="['group_item', model1.group_id === item.id ? 'group_active' : '', isFixedGroup(item) ? 'group_item_fixed' : '']"
+                    :draggable="!isFixedGroup(item)"
                     @click="changeGroup(item, idx)"
                     @dragstart="dragStart(idx)"
                     @drop="handleMoveSort(idx)"
@@ -764,14 +764,22 @@ export default {
         this.loadingGroup = false;
         const groups = createMockGroups();
         this.numGroupTotal = groups.length;
-        this.numberGroupList = groups;
+        this.numberGroupList = this.pinFixedGroupFirst(groups);
+        this._groupListComplete = true;
         return;
       }
       const { data } = await getaccountgrouplist({ name: this.model1.group_name, page: 1, limit: 100 });
       this.search_icon = false;
       this.loadingGroup = false;
       this.numGroupTotal = data.total;
-      this.numberGroupList = data.list || [];
+      // 新增分组排最后（除非自己拖动排序）：合并接口数据，已有分组保持当前顺序，新分组追加末尾
+      const { list, hasNew } = this.mergeGroupListForAdd(data.list || []);
+      this.numberGroupList = list;
+      this._groupListComplete = !this.model1.group_name;
+      // 有新分组被追加到末尾时，把这个顺序回写后端，后续刷新就按此顺序返回
+      if (hasNew && this._groupListComplete) {
+        sortgroup({ list: this.numberGroupList.map(item => item.id) }).catch(() => {});
+      }
     },
     getPortNum() {
       this.loadingPort = true;
@@ -814,6 +822,36 @@ export default {
     // 系统默认分组（未分组）不允许编辑和删除
     isFixedGroup(item) {
       return item && item.name === '未分组';
+    },
+    // 未分组永远置顶：接口返回/新增分组后顺序不保证，把未分组移到第 0 位
+    pinFixedGroupFirst(list) {
+      const arr = list || [];
+      const idx = arr.findIndex(item => this.isFixedGroup(item));
+      if (idx > 0) {
+        const [fixed] = arr.splice(idx, 1);
+        arr.unshift(fixed);
+      }
+      return arr;
+    },
+    // 新增分组一律放最后：按当前列表顺序保留已有分组（即手动拖动后的顺序），
+    // 接口返回里本地没见过的新分组按接口顺序追加到末尾；未分组仍固定第一位。
+    // 返回 { list, hasNew }，hasNew 表示有新分组被追加到末尾、需要回写后端顺序
+    mergeGroupListForAdd(serverList) {
+      const server = serverList || [];
+      // 搜索过滤时返回的是子集，不能用它跟完整列表合并；首次加载也没有旧顺序可保留
+      if (this.model1.group_name || !this.numberGroupList.length || !this._groupListComplete) {
+        return { list: this.pinFixedGroupFirst([...server]), hasNew: false };
+      }
+      const serverById = {};
+      server.forEach(item => { serverById[item.id] = item; });
+      // 已有分组保持当前顺序（手动拖动的结果），已删除的自然丢掉
+      const kept = this.numberGroupList.filter(item => serverById[item.id]).map(item => serverById[item.id]);
+      const keptIds = {};
+      kept.forEach(item => { keptIds[item.id] = true; });
+      // 新分组（本地没见过的）追加到最后
+      const fresh = server.filter(item => !keptIds[item.id]);
+      const merged = this.pinFixedGroupFirst(kept.concat(fresh));
+      return { list: merged, hasNew: fresh.length > 0 };
     },
     async addGroup(row, idx) {
       const params = {
@@ -884,12 +922,31 @@ export default {
       return this.getOption(options, value).type || 'info';
     },
     dragStart(index) {
+      // 未分组不可拖动（模板 draggable 已为 false，这里再兜底拦截）
+      if (this.isFixedGroup(this.numberGroupList[index])) {
+        this.draggedItemIndex = -1;
+        return;
+      }
       this.draggedItemIndex = index;
     },
     async handleMoveSort(index) {
+      // 拖动源为未分组时不做任何排序
+      if (this.draggedItemIndex < 0 || this.isFixedGroup(this.numberGroupList[this.draggedItemIndex])) {
+        this.draggedItemIndex = -1;
+        return;
+      }
+      // 目标为未分组时不允许把其他分组拖到未分组前面，只能放到未分组之后
+      if (this.isFixedGroup(this.numberGroupList[index])) {
+        index = this.numberGroupList.findIndex(item => this.isFixedGroup(item)) + 1;
+        if (index <= 0) index = 1;
+      }
       const draggedItem = this.numberGroupList[this.draggedItemIndex];
       this.numberGroupList.splice(this.draggedItemIndex, 1);
-      this.numberGroupList.splice(index, 0, draggedItem);
+      let targetIndex = index;
+      if (targetIndex < 1 && this.isFixedGroup(this.numberGroupList[0])) targetIndex = 1;
+      this.numberGroupList.splice(targetIndex, 0, draggedItem);
+      // 排序后再次兜底：未分组必须保持第一位
+      this.pinFixedGroupFirst(this.numberGroupList);
       this.draggedItemIndex = -1;
       const sortMap = this.numberGroupList.map(item => {
         return item.id
@@ -1168,6 +1225,11 @@ export default {
   flex-shrink: 0;
   flex-wrap: wrap;
   padding-top: 4px;
+
+  // 未分组：固定置顶且不可拖动，光标保持普通手型（可点击筛选）
+  .group_item_fixed {
+    cursor: pointer;
+  }
 
   // 分组项：胶囊样式
   .group_item {
