@@ -3,7 +3,12 @@
     <div class="common-header">
       <!-- 单容器融合（WeatherBox 风格）：一组四卡，每卡总量在上、今日新增在下 -->
       <div class="stat_unified_panel">
-        <div class="stat_section_label">设备总览 <span>全部存量设备 · 今日新增 {{ todayDateText }}</span><i class="el-icon-date stat_date_icon" /></div>
+        <div class="stat_section_label">
+          <span class="stat_section_label_main">设备总览 <span>全部存量设备 · 今日新增 {{ todayDateText }}</span><i class="el-icon-date stat_date_icon" /></span>
+          <button type="button" class="stat_refresh_btn" :disabled="loadingPort" @click="getPortNum">
+            <i :class="loadingPort ? 'el-icon-loading' : 'el-icon-refresh'" />刷新数据
+          </button>
+        </div>
         <div class="stat_grid_fused">
           <div v-for="(item, idx) in allPortList" v-show="item != ''" :key="idx" class="stat_item">
             <div class="stat_card" :class="'is-' + item.theme">
@@ -19,7 +24,6 @@
                 <small>今日新增</small>
                 <strong><span class="stat_plus">↑</span><odometer-num :value="todayPortList[idx] ? todayPortList[idx].num : 0" :animate="statAnimated" :height="22" :font-size="18" /></strong>
               </div>
-              <div class="refsh_icon" @click="getPortNum"><i class="el-icon-refresh" size="16" /></div>
             </div>
           </div>
         </div>
@@ -906,18 +910,42 @@ export default {
 }
 .stat_section_label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 12px;
   font-size: 15px;
   font-weight: 700;
   color: #1f2b45;
-  span {
-    margin-left: 8px;
-    font-size: 11.5px;
-    font-weight: 400;
-    letter-spacing: .4px;
-    color: #93a1bb;
+  .stat_section_label_main {
+    display: flex;
+    align-items: baseline;
+    span {
+      margin-left: 8px;
+      font-size: 11.5px;
+      font-weight: 400;
+      letter-spacing: .4px;
+      color: #93a1bb;
+    }
   }
+}
+.stat_refresh_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid #dbe4f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #3b6cf6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+  &:hover:not(:disabled) {
+    border-color: #3b6cf6;
+    background: #eef3ff;
+  }
+  &:disabled { opacity: .55; cursor: default; }
 }
 .stat_date_icon { margin-left: 6px; color: #ff8f09; font-style: normal; align-self: center; }
 .stat_grid_fused {
@@ -977,7 +1005,7 @@ export default {
   position: relative;
   display: flex;
   align-items: center;
-  height: 112px;
+  height: 84px;
   padding: 0 18px;
   background: #fff;
   border-radius: 14px;
@@ -1034,19 +1062,6 @@ export default {
   text-overflow: ellipsis;
 }
 
-// 刷新按钮
-.refsh_icon {
-  cursor: pointer;
-  color: #c0c4cc;
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  transition: color .2s;
-
-  &:hover {
-    color: #409eff;
-  }
-}
 
 // ===== 筛选区 =====
 .filter_bar {
