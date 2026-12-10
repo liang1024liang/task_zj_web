@@ -86,7 +86,7 @@
             {{ (scope.row.reply_rate*100).toFixed(2) || 0 }}%
           </template>
         </u-table-column>
-        <u-table-column prop="status" :label="$t('sys_l059')" min-width="160">
+        <u-table-column prop="status" :label="$t('sys_l059')" minWidth="100">
           <template slot="header">
             <el-dropdown trigger="click" size="medium " @command="(command) => handleNewwork(command,2)">
               <span style="color:#909399" :class="[status?'dropdown_title':'']"> {{ $t('sys_l059') }}
@@ -101,10 +101,11 @@
             <el-tag size="mini" :type="scope.row.status==1?'info':scope.row.status==2?'warning':scope.row.status==5?'success':'danger'"> {{ statusOptions[scope.row.status] }}</el-tag>
           </template>
         </u-table-column>
-        <u-table-column prop="receive_msg_num" sortable="receive_msg_num" :label="$t('sys_c082')" min-width="160" />
-        <u-table-column prop="reason" :label="$t('sys_c071')" min-width="160">
+        <u-table-column prop="reason" :label="$t('sys_c082')" minWidth="160">
           <template slot-scope="scope">
-            {{ scope.row.reason||"-" }}
+            <el-tooltip class="item" effect="dark" :content="scope.row.reason" placement="top-end">
+              <div style="width: 140px;overflow: hidden;text-overflow:ellipsis;white-space: nowrap;">{{ scope.row.reason||"-" }}</div>
+            </el-tooltip>
           </template>
         </u-table-column>
       </u-table>

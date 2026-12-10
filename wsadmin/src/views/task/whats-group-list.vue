@@ -35,7 +35,7 @@
         <div v-html="$t('sys_mat007',{value:checkIdArry.length})"></div>
       </div>
     </div>
-      <!-- 分组管理 -->
+      <!-- 人物列表 -->
     <div class="continer_main">
         <el-table @sort-change="sorthandle" :data="taskDataList" border :height="autoHeight" v-loading="loading" element-loading-spinner="el-icon-loading" element-loading-background="rgba(255, 255, 255,1)" style="width: 100%;" :header-cell-style="{ color: '#909399', textAlign: 'center' }" :cell-style="{ textAlign: 'center' }" ref="serveTable" @selection-change="handleSelectionChange" @row-click="rowSelectChange" :summary-method="getSummaries" show-summary>
             <el-table-column type="selection" width="55" />
@@ -97,7 +97,7 @@
                   <div>{{scope.row.itime>0?$baseFun.resetTime(scope.row.itime*1000):"-" }}</div>
                 </template>
             </el-table-column>
-            <el-table-column fixed="right" :label="$t('sys_c010')" width="330">
+            <el-table-column fixed="right" :label="$t('sys_c010')" width="280">
                 <template slot-scope="scope">
                     <el-button :disabled="checkIdArry.length>0" type="primary" size="small" @click="jumpCreatTask(scope.row,1)">{{ $t('sys_c077') }}</el-button>
                     <el-button :disabled="checkIdArry.length>0" type="primary" size="mini" @click.stop="goTaskDetail(scope.row)">{{ $t('sys_c078') }}</el-button>
