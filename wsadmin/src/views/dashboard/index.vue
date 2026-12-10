@@ -41,6 +41,18 @@
       </div>
     </section>
 
+    <!-- ===== 自动刷新条：停留页面时数据自动更新，也可手动立即刷新 ===== -->
+    <div class="dash_refresh_bar">
+      <span class="dash_refresh_info">
+        <i class="el-icon-time" />
+        更新于 {{ lastUpdatedText }} · 每 30 秒自动刷新
+      </span>
+      <button type="button" class="dash_refresh_btn" :disabled="loadingPort" @click="handleManualRefresh">
+        <i :class="loadingPort ? 'el-icon-loading' : 'el-icon-refresh'" />
+        刷新数据
+      </button>
+    </div>
+
     <!-- ===== 统计卡（数据来源：设备管理 getwaport 接口） ===== -->
     <div class="dash_stats">
       <div v-for="item in statList" :key="item.key" class="dash_stat">
@@ -53,13 +65,14 @@
             <odometer-num :value="item.num" :animate="statAnimated" :height="26" :font-size="26" />
           </b>
           <span>{{ item.name }}</span>
+          <span class="dash_today_badge">+{{ formatNumber(item.todayNum) }} 今日新增</span>
         </div>
       </div>
     </div>
 
-    <!-- ===== 图表区 ===== -->
+    <!-- ===== 图表区：左总量盘 / 右今日新增盘，柱宽减半，两图同高同基线 ===== -->
     <div class="dash_row">
-      <!-- 设备数据分布（与上方统计卡同源，真实接口数据） -->
+      <!-- 左：设备数据分布（总量，0-1万刻度） -->
       <section class="dash_card dash_chart">
         <div class="dash_card_hd">
           <h2>{{ $t('sys_d012') }}</h2>
@@ -83,6 +96,42 @@
           <div v-for="(d, i) in chartData" :key="i" class="dash_bar_item">
             <div class="dash_bar_track">
               <span class="dash_bar_val" :class="['is-' + d.color, { 'is-peak': d.peak }]">{{ formatNumber(d.value) }}</span>
+              <div class="dash_cup_wrap">
+                <div class="dash_cup" :class="['is-' + d.color, { 'is-peak': d.peak }]">
+                  <div
+                    class="dash_cup_water"
+                    :class="['is-' + d.color, { 'is-min': d.showWater && d.pct < 2 }]"
+                    :style="{ height: d.pct + '%' }" />
+                  <span class="dash_cup_tick" style="bottom: 25%" />
+                  <span class="dash_cup_tick" style="bottom: 50%" />
+                  <span class="dash_cup_tick" style="bottom: 75%" />
+                </div>
+                <span class="dash_cup_rim" />
+              </div>
+            </div>
+            <div class="dash_bar_label" :class="{ 'is-peak': d.peak }">{{ d.name }}</div>
+          </div>
+          <span class="dash_bar_axis" />
+        </div>
+      </section>
+
+      <!-- 右：今日新增（独立小刻度，避免被总量万级刻度压没） -->
+      <section class="dash_card dash_chart dash_chart_today">
+        <div class="dash_card_hd">
+          <h2>今日新增</h2>
+          <span class="dash_card_sub">今日增量 · 独立刻度</span>
+        </div>
+        <div class="dash_bars">
+          <!-- 左侧 Y 轴刻度：按今日最大值动态生成（4 格） -->
+          <div class="dash_axis_y">
+            <span
+              v-for="(t, ti) in todayTicks"
+              :key="ti"
+              :style="t.style">{{ t.label }}</span>
+          </div>
+          <div v-for="(d, i) in todayChartData" :key="i" class="dash_bar_item">
+            <div class="dash_bar_track">
+              <span class="dash_bar_val" :class="['is-' + d.color, { 'is-peak': d.peak }]"><span class="dash_bar_arrow">↑</span>{{ formatNumber(d.value) }}</span>
               <div class="dash_cup_wrap">
                 <div class="dash_cup" :class="['is-' + d.color, { 'is-peak': d.peak }]">
                   <div
@@ -142,6 +191,8 @@ import { getwaport } from '@/api/device'
 
 // Y 轴固定上限（1 万），刻度与水位都按这个基准算
 const AXIS_MAX = 10000
+// 今日新增图 Y 轴固定上限 3000（每日新增量级远小于总量，不能按 10 之类小上限算）
+const TODAY_AXIS_MAX = 3000
 
 export default {
   name: 'Dashboard',
@@ -154,17 +205,20 @@ export default {
       statAnimated: true,
       // 统计卡：与「设备管理」页面上方四个数字保持一致
       statList: [
-        { key: 'device', name: '设备总数', num: 0, icon: 'el-icon-s-data', theme: 'blue' },
-        { key: 'online', name: '在线设备', num: 0, icon: 'el-icon-connection', theme: 'green' },
-        { key: 'least', name: '可用设备', num: 0, icon: 'el-icon-circle-check', theme: 'cyan' },
-        { key: 'offline', name: '离线设备', num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+        { key: 'device', name: '设备总数', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-s-data', theme: 'blue' },
+        { key: 'online', name: '在线设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-connection', theme: 'cyan' },
+        { key: 'least', name: '可用设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-circle-check', theme: 'green' },
+        { key: 'offline', name: '离线设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-remove-outline', theme: 'gray' }
       ],
       // 设备在线分布（与统计卡同源，来自 getwaport）
       accountStat: {
         online: 0,
         least: 0,
         offline: 0
-      }
+      },
+      // 自动刷新：定时器句柄 + 上次成功更新时间
+      refreshTimer: null,
+      lastUpdatedAt: null
     }
   },
   computed: {
@@ -183,6 +237,12 @@ export default {
       const week = ['日', '一', '二', '三', '四', '五', '六']
       return `祝你今天工作愉快 · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${week[d.getDay()]}`
     },
+    lastUpdatedText() {
+      if (!this.lastUpdatedAt) return '--:--:--'
+      const d = this.lastUpdatedAt
+      const pad = n => String(n).padStart(2, '0')
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    },
     chartData() {
       // 柱状图与上方统计卡同源，直接用同一份接口数据
       const src = this.statList.map(item => ({
@@ -194,7 +254,7 @@ export default {
       const dataMax = Math.max.apply(null, src.map(d => d.value))
       return src.map((d, i) => ({
         ...d,
-        color: ['blue', 'green', 'cyan', 'gray'][i],
+        color: ['blue', 'cyan', 'green', 'gray'][i],
         // 保留两位小数，避免小数值被四舍五入成 0
         pct: Math.min(100, Math.round(d.value / max * 1000) / 10),
         // 有值但比例极小时，给一个最小可见水位（约 4px），否则看着像空杯子
@@ -202,11 +262,37 @@ export default {
         peak: dataMax > 0 && d.value === dataMax
       }))
     },
+    // 右图：今日新增四项，与左图一一对应，独立刻度固定上限 3000
+    // 标签用今日口径（第一个是「今日总设备」，避免和左图「设备总数」撞名）
+    todayChartData() {
+      const todayNames = ['今日总设备', '今日在线设备', '今日可用设备', '今日离线设备']
+      const src = this.statList.map((item, i) => ({
+        name: todayNames[i] || item.name,
+        value: Number(item.todayNum) || 0
+      }))
+      const dataMax = Math.max.apply(null, src.map(d => d.value).concat([0]))
+      const max = TODAY_AXIS_MAX
+      return src.map((d, i) => ({
+        ...d,
+        color: ['blue', 'cyan', 'green', 'gray'][i],
+        pct: Math.min(100, Math.round(d.value / max * 1000) / 10),
+        showWater: d.value > 0,
+        peak: dataMax > 0 && d.value === dataMax,
+        axisMax: max
+      }))
+    },
+    todayTicks() {
+      const max = TODAY_AXIS_MAX
+      return [1, 0.75, 0.5, 0.25, 0].map((rate, i) => ({
+        label: rate === 1 ? '3千' : String(Math.round(max * rate)),
+        style: 'top:' + ((1 - rate) * 100) + '%'
+      }))
+    },
     // 饼图口径：在线 / 离线为互斥的两类，合计 = 设备总数
     // 「可用设备」是离线设备中还能接任务的子集，不能再单独占一块，否则重复计数
     legendList() {
       return [
-        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#12b76a' },
+        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#159bb2' },
         { key: 'offline', name: '离线设备', num: this.accountStat.offline, color: '#aeb8c9' }
       ]
     },
@@ -222,14 +308,35 @@ export default {
       const total = this.totalAccount || 1
       const p1 = this.accountStat.online / total * 100
       return {
-        background: `conic-gradient(#12b76a 0 ${p1}%, #aeb8c9 ${p1}% 100%)`
+        background: `conic-gradient(#159bb2 0 ${p1}%, #aeb8c9 ${p1}% 100%)`
       }
     }
   },
   created() {
     this.getPortNum()
+    this.startAutoRefresh()
+  },
+  beforeDestroy() {
+    this.stopAutoRefresh()
   },
   methods: {
+    startAutoRefresh() {
+      this.stopAutoRefresh()
+      this.refreshTimer = setInterval(() => {
+        if (!document.hidden && !this.loadingPort) this.getPortNum()
+      }, 30000)
+    },
+    stopAutoRefresh() {
+      if (this.refreshTimer) {
+        clearInterval(this.refreshTimer)
+        this.refreshTimer = null
+      }
+    },
+    handleManualRefresh() {
+      if (this.loadingPort) return
+      this.getPortNum()
+      this.startAutoRefresh()
+    },
     // 设备统计接口：与设备管理页使用同一个 getwaport，取同样四个数字
     async getPortNum() {
       this.loadingPort = true
@@ -240,12 +347,26 @@ export default {
         const online = Number(port.online_num) || 0
         const least = Number(port.least_num) || 0
         const offline = Number(port.offline_num) || 0
-        this.$set(this.statList, 0, { ...this.statList[0], num: device })
-        this.$set(this.statList, 1, { ...this.statList[1], num: online })
-        this.$set(this.statList, 2, { ...this.statList[2], num: least })
-        this.$set(this.statList, 3, { ...this.statList[3], num: offline })
+        // 今日新增：与设备页同字段兼容命名；后端未返回则不显示角标（避免 +0）
+        const pickToday = (...keys) => {
+          for (const k of keys) {
+            if (port[k] !== undefined && port[k] !== null && port[k] !== '') {
+              return { has: true, num: Number(port[k]) || 0 }
+            }
+          }
+          return { has: false, num: 0 }
+        }
+        const tDevice = pickToday('today_device_num', 'new_device_num', 'today_total_num')
+        const tOnline = pickToday('today_online_num', 'new_online_num')
+        const tLeast = pickToday('today_least_num', 'new_least_num')
+        const tOffline = pickToday('today_offline_num', 'new_offline_num')
+        this.$set(this.statList, 0, { ...this.statList[0], num: device, todayNum: tDevice.num, hasToday: tDevice.has })
+        this.$set(this.statList, 1, { ...this.statList[1], num: online, todayNum: tOnline.num, hasToday: tOnline.has })
+        this.$set(this.statList, 2, { ...this.statList[2], num: least, todayNum: tLeast.num, hasToday: tLeast.has })
+        this.$set(this.statList, 3, { ...this.statList[3], num: offline, todayNum: tOffline.num, hasToday: tOffline.has })
         // 环形图同步使用同一份数据
         this.accountStat = { online, least, offline }
+        this.lastUpdatedAt = new Date()
       } catch (e) {
         // 失败则保留 0，不打断页面
       }
@@ -488,6 +609,37 @@ export default {
   width: 420px;
 }
 
+/* ================= 自动刷新条 ================= */
+.dash_refresh_bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: -4px 2px 12px;
+  color: #93a1bb;
+  font-size: 12px;
+}
+.dash_refresh_info i { margin-right: 4px; }
+.dash_refresh_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid #dbe4f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #3b6cf6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+  &:hover:not(:disabled) {
+    border-color: #3b6cf6;
+    background: #eef3ff;
+  }
+  &:disabled { opacity: .55; cursor: default; }
+}
+
 /* ================= 统计卡 ================= */
 .dash_stats {
   display: flex;
@@ -529,7 +681,7 @@ export default {
 
   &.is-blue { color: #3b6cf6; background: #eef3ff; border-color: #3b6cf6; }
   &.is-green { color: #12b76a; background: #e8f9f1; border-color: #12b76a; }
-  &.is-cyan { color: #3b6cf6; background: #eef3ff; border-color: #3b6cf6; }
+  &.is-cyan { color: #159bb2; background: #e8f8fb; border-color: #159bb2; }
   &.is-gray { color: #7a88a3; background: #f1f4f9; border-color: #7a88a3; }
   &.is-orange { color: #f79009; background: #fff3e5; border-color: #f79009; }
 }
@@ -569,6 +721,21 @@ export default {
   right: 18px;
   font-size: 13px;
   color: var(--ok);
+}
+
+// 今日新增角标：每张统计卡下各一枚，浅橙底橙字，不抢主数字
+.dash_today_badge {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fff3e0;
+  border: 1px solid #ffd8a3;
+  color: #f57c00;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 /* ================= 卡片通用 ================= */
@@ -641,6 +808,17 @@ export default {
   flex-direction: column;
 }
 
+// 右图今日新增：渐变虚线面板，与左图白底总量明确区分
+.dash_chart_today {
+  background: linear-gradient(90deg, #fff6ea 0%, #e6f8f1 100%);
+  border: 1.5px dashed #e8a34d;
+
+  .dash_bars::before {
+    background-image: linear-gradient(to top, rgba(232, 197, 160, .8) 1px, transparent 1px);
+  }
+  .dash_bar_axis { background: #e3c496; }
+}
+
 .dash_bars {
   position: relative;
   flex: none;
@@ -648,7 +826,7 @@ export default {
   align-items: flex-end;
   gap: 10px;
   height: 250px;
-  margin: 22px 22px 0;
+  margin: 32px 22px 0;
   padding-left: 42px;
   box-sizing: border-box;
 }
@@ -732,10 +910,10 @@ export default {
   justify-content: center;
 }
 
-// 柱子：固定宽度 + 渐变 + 圆角
+// 柱子：固定宽度 + 渐变 + 圆角（与杯子同宽）
 .dash_bar_fill {
   position: relative;
-  width: 46px;
+  width: 30px;
   max-width: 100%;
   border-radius: 10px 10px 3px 3px;
   background: linear-gradient(180deg, #dbe6fd 0%, #c2d3f8 100%);
@@ -751,7 +929,7 @@ export default {
 /* ===== 杯子样式：透明杯壁 + 内部水位 ===== */
 .dash_cup_wrap {
   position: relative;
-  width: 46px;
+  width: 30px;
   max-width: 100%;
   height: 100%;
   display: flex;
@@ -910,6 +1088,16 @@ export default {
   }
 }
 
+.dash_bar_arrow {
+  display: inline-block;
+  margin-right: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transform: scaleX(1.4);
+  vertical-align: -1px;
+}
+
 .dash_bar_label {
   margin-top: 10px;
   font-size: 12px;
@@ -930,7 +1118,7 @@ export default {
 /* ================= 环形图 ================= */
 .dash_ring {
   flex: none;
-  width: 360px;
+  width: 300px;
   padding-bottom: 18px;
   display: flex;
   flex-direction: column;
@@ -963,14 +1151,14 @@ export default {
     display: block;
     font-size: 26px;
     font-weight: 700;
-    color: #d8f7e6;
+    color: #d2f0f5;
   }
 
   span {
     display: block;
     margin-top: 2px;
     font-size: 12px;
-    color: #b7ebcc;
+    color: #a9dfea;
   }
 }
 

@@ -109,7 +109,13 @@ export function createMockPort() {
     port_num: list.length,
     least_num: list.length - online,
     account_num: list.length,
-    online_num: online
+    online_num: online,
+    device_num: list.length,
+    offline_num: list.length - online,
+    today_device_num: 12,
+    today_online_num: 8,
+    today_least_num: 3,
+    today_offline_num: 4
   };
 }
 
@@ -123,6 +129,9 @@ export function filterMockList(params = {}) {
 
   if (params.account) {
     list = list.filter(item => item.account.includes(params.account));
+  }
+  if (params.deviceId) {
+    list = list.filter(item => item.deviceId && item.deviceId.includes(params.deviceId));
   }
   if (params.group_id) {
     list = list.filter(item => item.group_id === params.group_id);

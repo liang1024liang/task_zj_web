@@ -1,7 +1,15 @@
 <template>
   <div ref="appEle" class="common-main">
     <div class="common-header">
-      <!-- 统计卡片 -->
+      <!-- 01 设备总览（存量） -->
+      <div class="stat_group_hd">
+        <span class="stat_group_no is-dark">01</span>
+        <span class="stat_group_text">
+          <b>设备总览</b>
+          <small>全部存量设备 · TOTAL INVENTORY</small>
+        </span>
+        <span class="stat_group_pill is-total">存量 · 全部设备</span>
+      </div>
       <div class="stat_row">
         <div
           v-for="(item, idx) in allPortList"
@@ -25,8 +33,53 @@
           </div>
         </div>
       </div>
+      <!-- 分界 -->
+      <div class="stat_divider"><span>今日增量</span></div>
+      <!-- 02 今日新增（增量）：独立渐变虚线面板，与存量明确区分 -->
+      <section class="stat_panel_today">
+        <div class="stat_panel_hd">
+          <span class="stat_group_no is-today">02</span>
+          <span class="stat_group_text">
+            <b>今日新增 <i class="el-icon-date stat_date_icon" /></b>
+            <small>今日入库设备 · TODAY'S NEW · {{ todayDateText }}</small>
+          </span>
+        </div>
+        <div class="stat_row stat_row_today">
+          <div
+            v-for="(item, idx) in todayPortList"
+            v-show="item != ''"
+            :key="idx"
+            class="stat_item">
+            <div class="stat_card stat_card_today" :class="'is-' + item.theme">
+              <span class="stat_icon">
+                <i v-if="loadingPort" class="el-icon-loading" />
+                <i v-else :class="item.icon" />
+                <span v-if="!loadingPort" class="stat_badge">+</span>
+              </span>
+              <div class="stat_info">
+                <span class="stat_num stat_num_today">
+                  <span class="stat_plus">+</span><odometer-num :value="item.num" :animate="statAnimated" />
+                </span>
+                <span class="stat_title">{{ item.name }}</span>
+              </div>
+              <div class="refsh_icon" @click="getPortNum">
+                <i class="el-icon-refresh" size="16" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       <!-- 筛选条件 -->
       <el-form :inline="true" size="small" class="filter_bar">
+        <el-form-item label="设备ID">
+          <el-input
+            v-model.trim="model1.deviceId"
+            clearable
+            placeholder="请输入设备ID"
+            style="width: 200px;"
+            @keyup.enter.native="initNumberList(1)"
+            @clear="initNumberList(1)" />
+        </el-form-item>
         <el-form-item label="筛选国家">
           <el-select v-model="model1.lang" filterable clearable placeholder="请选择" style="width: 230px;">
             <img
@@ -230,7 +283,19 @@
             @row-click="rowSelectChange"
           >
             <u-table-column :reserve-selection="true" type="selection" width="55" />
-            <u-table-column label="设备ID" prop="deviceId" min-width="100" />
+            <u-table-column label="设备ID" prop="deviceId" min-width="140">
+              <template slot-scope="scope">
+                <span class="device-id-cell">
+                  <span class="device-id-text">{{ scope.row.deviceId || '-' }}</span>
+                  <el-tooltip content="复制设备ID" placement="top" :enterable="false">
+                    <i
+                      v-if="scope.row.deviceId"
+                      class="el-icon-document-copy device-id-copy"
+                      @click.stop="handleCopyDeviceId(scope.row.deviceId, $event)" />
+                  </el-tooltip>
+                </span>
+              </template>
+            </u-table-column>
             <u-table-column :label="$t('sys_c022')" min-width="80" prop="onlineState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,1)">
@@ -408,6 +473,7 @@
 </template>
 <script>
 import { successTips, resetPage } from '@/utils/index'
+import handleClipboard from '@/utils/clipboard'
 import { countryOptions, getFlagUrl, countryNameToCode } from '@/utils/country'
 import OdometerNum from '@/components/OdometerNum/index'
 import {
@@ -443,6 +509,7 @@ const createFilterModel = () => ({
   moduleState: '',
   sort_type: 1,
   group_name: '',
+  deviceId: '',
   lang: ''
 })
 
@@ -535,10 +602,24 @@ export default {
     allPortList() {
       return [
         { name: this.$t('设备总数'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
-        { name: this.$t('在线设备'), num: 0, icon: 'el-icon-connection', theme: 'green' },
-        { name: this.$t('可用设备'), num: 0, icon: 'el-icon-circle-check', theme: 'cyan' },
+        { name: this.$t('在线设备'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
+        { name: this.$t('可用设备'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
         { name: this.$t('离线设备'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
       ]
+    },
+    // 今日新增：文案在上面四项基础上前面加「今日新增」，图标/配色与上面一一对应
+    todayPortList() {
+      return [
+        { name: this.$t('今日新增总设备'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
+        { name: this.$t('今日新增在线设备'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
+        { name: this.$t('今日新增可用设备'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
+        { name: this.$t('今日新增离线设备'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+      ]
+    },
+    todayDateText() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${pad(d.getDate())}日`;
     },
     betchOption() {
       return [
@@ -581,6 +662,9 @@ export default {
       //     this.$refs.serveTable.doLayout();
       //   }
       // });
+    },
+    handleCopyDeviceId(deviceId, event) {
+      if (deviceId) handleClipboard(String(deviceId), event);
     },
     handleSelectionChange(row) {
       this.checkIdArry = row.map(item => {
@@ -665,6 +749,7 @@ export default {
         page: this.model1.page,
         limit: this.model1.limit,
         account: this.model1.account, // 账号
+        deviceId: this.model1.deviceId, // 设备ID
         group_id: this.model1.group_id, // 分组
         supportedActions: this.model1.isSend, // 语言/国家
         countryCode: (this.model1.lang || '').toUpperCase(),
@@ -737,12 +822,17 @@ export default {
         this.setPortNum(res.data || {});
       })
     },
-    // 把统计接口返回的四个数字写入统计卡片，缺字段时用 0 兜底
+    // 把统计接口返回的数字写入统计卡片，缺字段时用 0 兜底
+    // 今日新增字段兼容多种命名（today_*/new_*），后端未返回时为 0
     setPortNum(port) {
       this.allPortList[0].num = Number(port.device_num) || 0;
       this.allPortList[1].num = Number(port.online_num) || 0;
       this.allPortList[2].num = Number(port.least_num) || 0;
       this.allPortList[3].num = Number(port.offline_num) || 0;
+      this.todayPortList[0].num = Number(port.today_device_num ?? port.new_device_num ?? port.today_total_num) || 0;
+      this.todayPortList[1].num = Number(port.today_online_num ?? port.new_online_num) || 0;
+      this.todayPortList[2].num = Number(port.today_least_num ?? port.new_least_num) || 0;
+      this.todayPortList[3].num = Number(port.today_offline_num ?? port.new_offline_num) || 0;
     },
     editGroup(row, idx) {
       this.type = idx;
@@ -848,6 +938,89 @@ export default {
   gap: 16px;
 }
 
+// ===== 分组头：01 存量 / 02 增量，明确两个口径 =====
+.stat_group_hd {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.stat_group_no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 12px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  &.is-dark { background: #1f2b45; color: #fff; }
+  &.is-today { background: #fff; color: #159bb2; border: 1px solid #bed9e8; }
+}
+.stat_group_text {
+  display: flex;
+  flex-direction: column;
+  b { font-size: 17px; font-weight: 700; color: #1f2b45; line-height: 1.25; }
+  small { margin-top: 2px; font-size: 11px; letter-spacing: 1px; color: #93a1bb; }
+}
+.stat_date_icon { margin-left: 4px; color: #ff8f09; font-style: normal; }
+.stat_group_pill {
+  margin-left: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  &.is-total { background: #eef2f8; color: #5a6a86; }
+}
+// 分界线
+.stat_divider {
+  position: relative;
+  height: 1px;
+  margin: 22px 0 16px;
+  background: #d8e0ee;
+  span {
+    position: absolute; right: 0; top: -10px;
+    padding-left: 12px; background: #fff;
+    font-size: 13px; font-weight: 700; color: #159bb2;
+  }
+}
+// 今日新增面板：蓝绿渐变 + 虚线边框，与白底存量卡明显区分
+.stat_panel_today {
+  padding: 18px 20px 20px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #eef4ff 0%, #e6f8f1 100%);
+  border: 1.5px dashed #7db8d4;
+  box-shadow: 0 6px 20px rgba(31,43,69,.06);
+}
+.stat_panel_hd {
+  display: flex; align-items: center; margin-bottom: 14px;
+}
+.stat_row_today {
+  .stat_card { height: 104px; }
+}
+.stat_card_today {
+  border-color: #d2e4ee;
+  box-shadow: 0 4px 14px rgba(31,43,69,.06);
+  // 顶部主题色条，区别于存量卡的左侧竖条
+  &::before {
+    left: 14px; right: 14px; top: 0; bottom: auto;
+    width: auto; height: 4px; border-radius: 0 0 4px 4px;
+  }
+  .stat_icon { position: relative; }
+}
+.stat_badge {
+  position: absolute; right: -3px; top: -3px;
+  display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; line-height: 1;
+  border-radius: 50%; background: #ff8f09; color: #fff;
+  font-size: 13px; font-weight: 700; text-align: center;
+  border: 2px solid #fff;
+  box-sizing: border-box;
+}
+.stat_num_today { display: flex; align-items: center; color: var(--stat-color, #409eff); }
+.stat_plus { margin-right: 2px; line-height: 1; }
+
 .stat_item {
   flex: 1;
   min-width: 0;
@@ -857,7 +1030,7 @@ export default {
   position: relative;
   display: flex;
   align-items: center;
-  height: 96px;
+  height: 86px;
   padding: 0 18px;
   background: #fff;
   border-radius: 8px;
@@ -883,7 +1056,7 @@ export default {
 
   &.is-blue  { --stat-color: #409eff; --stat-bg: #ecf5ff; }
   &.is-green { --stat-color: #67c23a; --stat-bg: #f0f9eb; }
-  &.is-cyan  { --stat-color: #13ce66; --stat-bg: #e6fffb; }
+  &.is-cyan  { --stat-color: #159bb2; --stat-bg: #e8f8fb; }
   &.is-gray  { --stat-color: #909399; --stat-bg: #f4f4f5; }
 }
 
@@ -1200,6 +1373,30 @@ export default {
   flex-shrink: 0;
   margin-right: 8px;
   vertical-align: middle;
+}
+
+// 设备ID：默认只显示 ID，悬浮时出现复制图标
+.device-id-cell {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 6px;
+}
+.device-id-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.device-id-copy {
+  flex: none;
+  color: #409eff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.el-table__row:hover .device-id-copy,
+.device-id-cell:hover .device-id-copy {
+  opacity: 1;
 }
 
 // 表格单元格里的国旗 + 国名

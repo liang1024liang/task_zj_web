@@ -302,7 +302,7 @@
               </div>
               <div class="wtf2_kv"><span>群发模式</span><b>{{ groupTypeText }}</b></div>
               <div class="wtf2_kv"><span>账号每群发</span><b>{{ taskForm.group1_num }} 条</b></div>
-              <div class="wtf2_kv"><span>发送间隔</span><b>{{ isFastMode ? '不限制' : taskForm.interval_time + '分钟' }}</b></div>
+              <div class="wtf2_kv"><span>发送间隔</span><b>{{ isFastMode ? '不限制' : taskForm.interval_time + '秒' }}</b></div>
               <div class="wtf2_kv"><span>话术条数</span><b>{{ taskForm.materialData.length }} 条</b></div>
               <div class="wtf2_kv"><span>预计耗时</span><b class="big">{{ estimateDuration }}</b></div>
             </div>
@@ -487,13 +487,16 @@ export default {
         return min < 60 ? `约 ${min} 分钟` : `约 ${Math.floor(min / 60)} 小时 ${min % 60} 分`
       }
       const accounts = Number(this.totalNum) || 1
+      // interval_time 单位为秒
       const interval = Number(this.taskForm.interval_time) || 1
       const messagesPerAccount = Math.ceil(total / accounts)
-      const totalMinutes = messagesPerAccount * interval
-      const h = Math.floor(totalMinutes / 60)
-      const m = totalMinutes % 60
-      if (!h) return `约 ${m} 分钟`
-      return `约 ${h} 小时 ${m} 分`
+      const totalSeconds = messagesPerAccount * interval
+      const h = Math.floor(totalSeconds / 3600)
+      const m = Math.floor((totalSeconds % 3600) / 60)
+      const s = totalSeconds % 60
+      if (!h && !m) return `约 ${s} 秒`
+      if (!h) return s ? `约 ${m} 分 ${s} 秒` : `约 ${m} 分钟`
+      return m ? `约 ${h} 小时 ${m} 分` : `约 ${h} 小时`
     },
     linkDialogClass() {
       return this.source_type == 2 ? 'link_dialog link_dialog_link' : 'link_dialog link_dialog_card'
