@@ -4,8 +4,48 @@
       <!-- 单容器融合（WeatherBox 风格）：一组四卡，每卡总量在上、今日新增在下 -->
       <div class="stat_unified_panel">
         <div class="stat_section_label">
-          <span class="stat_section_label_main">设备总览 <span>全部存量设备 · 今日新增 {{ todayDateText }}</span><i class="el-icon-date stat_date_icon" /></span>
-          <button type="button" class="stat_refresh_btn" :disabled="loadingPort" @click="getPortNum">
+          <span class="stat_section_label_main">账号总览 <span>全部存量账号 · 今日新增 {{ todayDateText }}</span><i class="el-icon-date stat_date_icon" /></span>
+          <!-- 方案A：极简细条 + 深色悬浮小卡，默认只占一行高度 -->
+          <div
+            v-if="IsShow"
+            class="offline_a_bar"
+            @mouseenter="offlineDetailVisible = true"
+            @mouseleave="offlineDetailVisible = false">
+            <template v-if="offlineBrandSummary.length">
+              <span class="offline_a_dot"><i class="el-icon-remove-outline" /></span>
+              <span class="offline_a_title">掉线账号类型占比<small>按品牌 · 鼠标放上看明细</small></span>
+              <div class="offline_a_track">
+                <span
+                  v-for="item in offlineBrandSummary"
+                  :key="item.brand"
+                  :style="{ width: item.percent + '%', background: item.color }"
+                  :title="item.brand + '：' + formatNum(item.num) + ' 台（' + item.percentText + '%）'" />
+              </div>
+              <span class="offline_a_total">{{ formatNum(offlineTypeTotal) }} 台<small>掉线总数</small></span>
+              <!-- 深色悬浮小卡：鼠标划入才展开 -->
+              <div v-if="offlineDetailVisible" class="offline_a_pop">
+                <div class="offline_a_pop_title">掉线品牌明细</div>
+                <div
+                  v-for="(item, idx) in offlineBrandSummary.slice(0, 8)"
+                  :key="'pop-' + item.brand"
+                  class="offline_a_row"
+                  :class="{ on: offlineActiveBrand === item.brand || (!offlineActiveBrand && idx === 0) }"
+                  @mouseenter="offlineActiveBrand = item.brand"
+                  @click="handleOfflineTypeClick">
+                  <i class="offline_a_sw" :style="{ background: item.color }" />
+                  <span class="offline_a_brand">{{ item.brand }}</span>
+                  <span class="offline_a_bar2"><i :style="{ width: offlineBrandSummary[0] ? (item.num / offlineBrandSummary[0].num * 100) + '%' : '0%', background: item.color }" /></span>
+                  <span class="offline_a_pct">{{ item.percentText }}%</span>
+                  <span class="offline_a_cnt">{{ formatNum(item.num) }} 台</span>
+                  <div v-if="offlineActiveBrand === item.brand || (!offlineActiveBrand && idx === 0)" class="offline_a_models">{{ item.topModelsText }}</div>
+                </div>
+                <div v-if="offlineBrandSummary.length > 8" class="offline_a_more">其余 {{ offlineBrandSummary.length - 8 }} 个品牌合计 {{ offlineRestPercentText }}% · 点击品牌可只看掉线账号</div>
+                <div v-else class="offline_a_more">点击品牌可只看掉线账号</div>
+              </div>
+            </template>
+            <div v-else class="offline_a_empty">掉线账号类型占比：{{ loadingOfflineType ? '加载中…' : '暂无掉线数据' }}</div>
+          </div>
+          <button type="button" class="stat_refresh_btn" :disabled="loadingPort" @click="handleRefreshStats">
             <i :class="loadingPort ? 'el-icon-loading' : 'el-icon-refresh'" />刷新数据
           </button>
         </div>
@@ -30,11 +70,11 @@
       </div>
       <!-- 筛选条件 -->
       <el-form :inline="true" size="small" class="filter_bar">
-        <el-form-item label="设备ID">
+        <el-form-item label="账号ID">
           <el-input
             v-model.trim="model1.deviceId"
             clearable
-            placeholder="请输入设备ID"
+            placeholder="请输入账号ID"
             style="width: 200px;"
             @keyup.enter.native="initNumberList(1)"
             @clear="initNumberList(1)" />
@@ -242,11 +282,11 @@
             @row-click="rowSelectChange"
           >
             <u-table-column :reserve-selection="true" type="selection" width="55" />
-            <u-table-column label="设备ID" prop="deviceId" min-width="140">
+            <u-table-column label="账号ID" prop="deviceId" min-width="140">
               <template slot-scope="scope">
                 <span class="device-id-cell">
                   <span class="device-id-text">{{ scope.row.deviceId || '-' }}</span>
-                  <el-tooltip content="复制设备ID" placement="top" :enterable="false">
+                  <el-tooltip content="复制账号ID" placement="top" :enterable="false">
                     <i
                       v-if="scope.row.deviceId"
                       class="el-icon-document-copy device-id-copy"
@@ -255,10 +295,10 @@
                 </span>
               </template>
             </u-table-column>
-            <u-table-column :label="$t('sys_c022')" min-width="80" prop="onlineState">
+            <u-table-column :label="$t('sys_c022')" width="100" prop="onlineState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,1)">
-                  <span :class="[model1.onlineState?'dropdown_title':'']" style="color:#909399">设备状态
+                  <span :class="[model1.onlineState?'dropdown_title':'']" style="color:#909399">账号状态
                     <i class="el-icon-arrow-down el-icon--right" />
                   </span>
                   <el-dropdown-menu slot="dropdown">
@@ -291,7 +331,7 @@
                 </span>
               </template>
             </u-table-column>
-            <u-table-column label="设备型号" prop="deviceModel" min-width="100" />
+            <u-table-column label="账号型号" prop="deviceModel" min-width="100" />
             <u-table-column label="屏幕状态" width="130" prop="screenState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,2)">
@@ -341,11 +381,11 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="设备版本" prop="appVersionName" min-width="110" align="center" header-align="left">
+            <u-table-column label="账号版本" prop="appVersionName" min-width="110" align="center" header-align="left">
               <template slot="header">
                 <span class="col_header">
                   <svg-icon icon-class="mobile" class-name="col_header_icon" />
-                  设备版本
+                  账号版本
                 </span>
               </template>
               <template slot-scope="scope">
@@ -495,6 +535,11 @@ export default {
       loadingPort: false,
       // 统计数字只在首次加载时播放滚动动画，之后刷新只更新数值
       statAnimated: false,
+      // 掉线账号类型占比：原始分类 [{name, num}]，占比在 computed 里现算
+      offlineTypeRaw: [],
+      loadingOfflineType: false,
+      offlineDetailVisible: false,
+      offlineActiveBrand: '',
       setIpModel: false,
       checkIdArry: [],
       checkAccount: [],
@@ -520,6 +565,10 @@ export default {
       return {
         group_id: [{ required: true, message: this.$t('sys_c052'), trigger: 'change' }],
       }
+    },
+    IsShow(){
+      let dev = process.env.NODE_ENV=="development"?true:false;
+      return dev;
     },
     runStatus() {
       return [
@@ -560,25 +609,69 @@ export default {
     },
     allPortList() {
       return [
-        { name: this.$t('设备总数'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
-        { name: this.$t('在线设备'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
-        { name: this.$t('可用设备'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
-        { name: this.$t('离线设备'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+        { name: this.$t('账号总数'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
+        { name: this.$t('在线账号'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
+        { name: this.$t('可用账号'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
+        { name: this.$t('离线账号'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
       ]
     },
     // 今日新增：文案在上面四项基础上前面加「今日新增」，图标/配色与上面一一对应
     todayPortList() {
       return [
-        { name: this.$t('今日新增总设备'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
-        { name: this.$t('今日新增在线设备'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
-        { name: this.$t('今日新增可用设备'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
-        { name: this.$t('今日新增离线设备'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+        { name: this.$t('今日新增总账号'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
+        { name: this.$t('今日新增在线账号'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
+        { name: this.$t('今日新增可用账号'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
+        { name: this.$t('今日新增离线账号'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
       ]
     },
     todayDateText() {
       const d = new Date();
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}年${d.getMonth() + 1}月${pad(d.getDate())}日`;
+    },
+    offlineTypeTotal() {
+      return (this.offlineTypeRaw || []).reduce((sum, item) => sum + (Number(item.num) || 0), 0)
+    },
+    // 按品牌大类汇总（三星/小米/OPPO/moto…），不再按单个型号罗列
+    offlineBrandSummary() {
+      const total = this.offlineTypeTotal
+      if (!total) return []
+      const colors = ['#3b6cf6', '#159bb2', '#12b76a', '#ff8f09', '#f56c6c', '#7c5cf6', '#13c2c2', '#eb2f96']
+      const brandMap = {}
+      ;(this.offlineTypeRaw || []).forEach(item => {
+        const num = Number(item.num) || 0
+        if (!num) return
+        const name = item.name || '未知型号'
+        const brand = this.getBrandName(name, item)
+        if (!brandMap[brand]) brandMap[brand] = { brand, num: 0, models: [] }
+        brandMap[brand].num += num
+        brandMap[brand].models.push({ name, num })
+      })
+      return Object.keys(brandMap)
+        .map(brand => brandMap[brand])
+        .sort((a, b) => b.num - a.num)
+        .map((item, idx) => {
+          const percent = total ? (item.num / total) * 100 : 0
+          const models = [...item.models].sort((a, b) => b.num - a.num)
+          const top = models.slice(0, 6)
+          return {
+            brand: item.brand,
+            num: item.num,
+            percent: Math.round(percent * 100) / 100,
+            percentText: (Math.round(percent * 10) / 10).toFixed(1),
+            color: colors[idx % colors.length],
+            models,
+            modelCount: models.length,
+            topModelsText: top.map(m => `${m.name} ${this.formatNum(m.num)}台`).join(' · ') +
+              (models.length > top.length ? ` · 等${models.length}个型号` : '')
+          }
+        })
+    },
+    offlineRestPercentText() {
+      const total = this.offlineTypeTotal
+      if (!total || this.offlineBrandSummary.length <= 8) return '0.0'
+      const rest = this.offlineBrandSummary.slice(8).reduce((s, i) => s + i.num, 0)
+      return ((rest / total) * 100).toFixed(1)
     },
     betchOption() {
       return [
@@ -601,6 +694,7 @@ export default {
     // 首次加载时播放数字滚动动画，之后（刷新/筛选）只更新数值
     this.statAnimated = true;
     this.getPortNum();
+    this.getOfflineTypeSummary();
     this.initNumberGroup();
     this.initNumberList();
   },
@@ -649,7 +743,7 @@ export default {
       tableCell.toggleRowSelection([{ row: row, selected: true }]);
     },
     // 各列下拉的筛选字段，与 handleNewwork 的 idx 一一对应
-    // 1-设备状态 2-屏幕状态 3-执行状态 4-模块状态
+    // 1-账号状态 2-屏幕状态 3-执行状态 4-模块状态
     handleNewwork(row, idx) {
       const fieldMap = {
         1: 'onlineState',
@@ -718,7 +812,7 @@ export default {
         page: this.model1.page,
         limit: this.model1.limit,
         account: this.model1.account, // 账号
-        deviceId: this.model1.deviceId, // 设备ID
+        deviceId: this.model1.deviceId, // 账号ID
         group_id: this.model1.group_id, // 分组
         supportedActions: this.model1.isSend, // 语言/国家
         countryCode: (this.model1.lang || '').toUpperCase(),
@@ -785,19 +879,22 @@ export default {
       this.loadingPort = true;
       // 假数据模式
       if (USE_MOCK) {
-        setTimeout(() => {
-          this.loadingPort = false;
-        }, 500)
-        const port = createMockPort();
-        this.setPortNum(port);
-        return;
+        return new Promise(resolve => {
+          setTimeout(() => {
+            this.loadingPort = false;
+            const port = createMockPort();
+            this.setPortNum(port);
+            resolve(port);
+          }, 500)
+        })
       }
-      getwaport({}).then(res => {
+      return getwaport({}).then(res => {
         setTimeout(() => {
           this.loadingPort = false;
         }, 500)
         this.setPortNum(res.data || {});
-      })
+        return res.data || {};
+      }).catch(() => ({}))
     },
     // 把统计接口返回的数字写入统计卡片，缺字段时用 0 兜底
     // 今日新增字段兼容多种命名（today_*/new_*），后端未返回时为 0
@@ -810,6 +907,185 @@ export default {
       this.todayPortList[1].num = Number(port.today_online_num ?? port.new_online_num) || 0;
       this.todayPortList[2].num = Number(port.today_least_num ?? port.new_least_num) || 0;
       this.todayPortList[3].num = Number(port.today_offline_num ?? port.new_offline_num) || 0;
+      // 后端若已返回掉线分类字段，直接采用，省去再拉全量掉线列表聚合
+      const fromPort = this.normalizeOfflineTypeList(port);
+      this._offlineTypeFromPort = fromPort.length > 0;
+      if (fromPort.length) this.offlineTypeRaw = fromPort;
+    },
+    // 顶部刷新按钮：先刷新四卡统计（顺带看后端是否给了分类），没有分类再拉列表聚合
+    async handleRefreshStats() {
+      this._offlineTypeFromPort = false;
+      await this.getPortNum();
+      await this.getOfflineTypeSummary();
+    },
+    formatNum(num) {
+      return (Number(num) || 0).toLocaleString('en-US');
+    },
+    // 型号 -> 品牌大类：先用后端 cnName/brand，没有再按型号前缀 dict 归类
+    getBrandName(name, rawItem) {
+      const raw = String(name || '').trim()
+      if (rawItem && (rawItem.brand || rawItem.brandName)) return rawItem.brand || rawItem.brandName
+      if (!raw || raw === '未知型号') return '未知品牌'
+      if (/[\u4e00-\u9fa5]/.test(raw)) {
+        // 已是中文名：取括号前/第一个空格前的品牌词，取不到整段返回
+        return raw.split(/[（(\s]/)[0] || raw
+      }
+      const up = raw.toUpperCase()
+      const dict = [
+        [/^SM-/, '三星'],
+        [/^IPHONE/, '苹果'],
+        [/^PIXEL/, '谷歌'],
+        [/^MOTO/, '摩托罗拉'],
+        [/^XT\d/, '摩托罗拉'],
+        [/^REDMI/, '小米（红米）'],
+        [/^MI\s/, '小米'],
+        [/^2[0-9]{4}/, '小米'],
+        [/^M2007|^M201|^M210|^M220/, '小米'],
+        [/^OPPO|^CPH\d|^P[A-Z]{3,}\d/, 'OPPO'],
+        [/^VIVO|^V\d{4}/, 'vivo'],
+        [/^INFINIX|^X\d{4}/, 'Infinix'],
+        [/^TECNO/, 'TECNO'],
+        [/^ITEL/, 'itel'],
+        [/^LAVA/, 'LAVA'],
+        [/^NOKIA|^TA-\d/, '诺基亚'],
+        [/^HONOR|^ANN-/, '荣耀'],
+        [/^HUAWEI|^BAL-|^ALN-/, '华为'],
+        [/^ONEPLUS/, '一加'],
+        [/^REALME|^RMX/, 'realme'],
+        [/^ASUS|^Z[A-Z0-9]{4}/, '华硕'],
+        [/^SONY/, '索尼'],
+        [/^LG-|^LM-/, 'LG'],
+        [/^HTC/, 'HTC'],
+        [/^ZTE/, '中兴'],
+        [/^TCL/, 'TCL'],
+        [/^MEIZU/, '魅族'],
+        [/^ULEFONE/, 'Ulefone'],
+        [/^DOOGEE/, 'Doogee'],
+        [/^BLACKVIEW/, 'Blackview'],
+        [/^AGM/, 'AGM'],
+        [/^CAT/, 'CAT'],
+        [/^GIONEE/, '金立'],
+        [/^COOLPAD/, '酷派'],
+        [/^LENOVO/, '联想']
+      ]
+      for (const [re, brand] of dict) {
+        if (re.test(up)) return brand
+      }
+      // 识别不了的按厂商前缀大写首词兜底，避免再出现几百个型号平铺
+      const head = up.replace(/[^A-Z].*$/, '')
+      return head ? `${head}账号` : '其他品牌'
+    },
+    // 账号型号英文码 -> 中文名：图例/悬浮卡显示中文，括号里保留原型号方便核对
+    // 优先用后端返回的 cnName/chineseName，没有就按型号前缀 dict 翻译
+    getModelCnName(name) {
+      const raw = String(name || '').trim()
+      if (!raw || raw === '未知型号') return '未知账号'
+      // 后端已带中文名时直接用（normalize 时 item.cnName 透传在 raw 项里，这里兜底查原始数据）
+      const found = (this.offlineTypeRaw || []).find(it => (it.name || '') === raw)
+      if (found && (found.cnName || found.chineseName || found.cn_name)) {
+        return found.cnName || found.chineseName || found.cn_name
+      }
+      const up = raw.toUpperCase()
+      const dict = [
+        [/^SM-A\d+/i, '三星 Galaxy A 系列手机'],
+        [/^SM-S\d+/i, '三星 Galaxy S 系列手机'],
+        [/^SM-N\d+/i, '三星 Galaxy Note 系列手机'],
+        [/^SM-/i, '三星手机'],
+        [/^2506/i, '小米手机'],
+        [/^23129/i, '小米手机'],
+        [/^220[0-9]/i, '小米手机'],
+        [/^M2007/i, '小米手机'],
+        [/^REDMI/i, '红米手机'],
+        [/^MI\s/i, '小米手机'],
+        [/^IPHONE/i, '苹果 iPhone 手机'],
+        [/^PIXEL/i, '谷歌 Pixel 手机'],
+        [/^OPPO/i, 'OPPO 手机'],
+        [/^VIVO/i, 'vivo 手机'],
+        [/^CPH\d+/i, 'OPPO 手机'],
+        [/^P[a-zA-Z]{3,}\d/i, 'OPPO 手机']
+      ]
+      for (const [re, cn] of dict) {
+        if (re.test(up)) return `${cn}（${raw}）`
+      }
+      // 已是中文或无法识别：原样返回，英文码不加前缀避免误标
+      return raw
+    },
+    // 点击掉线类型图例：列表接口没有型号筛选参数，先按「掉线」状态筛选列表
+    handleOfflineTypeClick() {
+      this.model1.onlineState = this.model1.onlineState === 'offline' ? '' : 'offline';
+      this.initNumberList(1);
+    },
+    // 兼容后端可能返回的分类字段：数组项 {name/model/deviceModel, num/count/value}
+    // 或对象映射 {型号: 数量}，字段名见下方候选列表
+    normalizeOfflineTypeList(source) {
+      if (!source) return [];
+      const keys = [
+        'offline_type_list', 'offline_model_list', 'offline_by_model',
+        'offline_device_model_list', 'offlineTypeList', 'offlineModels',
+        'offline_device_models', 'offline_model_num', 'offline_type_num'
+      ];
+      let raw = null;
+      for (const key of keys) {
+        if (source[key] !== undefined && source[key] !== null) { raw = source[key]; break; }
+      }
+      if (!raw) return [];
+      if (Array.isArray(raw)) {
+        return raw.map(item => ({
+          name: item.name || item.model || item.deviceModel || item.label || '未知型号',
+          num: Number(item.num ?? item.count ?? item.value ?? item.total) || 0
+        })).filter(item => item.num > 0);
+      }
+      if (typeof raw === 'object') {
+        return Object.keys(raw).map(name => ({ name, num: Number(raw[name]) || 0 }))
+          .filter(item => item.num > 0);
+      }
+      return [];
+    },
+    // 按账号型号聚合掉线账号数量
+    aggregateByModel(list) {
+      const map = {};
+      (list || []).forEach(item => {
+        const name = (item && item.deviceModel) || '未知型号';
+        map[name] = (map[name] || 0) + 1;
+      });
+      return Object.keys(map).map(name => ({ name, num: map[name] }));
+    },
+    async getOfflineTypeSummary() {
+      // 假数据模式：用本地假列表里掉线的账号按型号聚合
+      if (USE_MOCK) {
+        this.loadingOfflineType = true;
+        const list = createMockList(46).filter(item => item.onlineState === 'offline');
+        this.offlineTypeRaw = this.aggregateByModel(list);
+        this.loadingOfflineType = false;
+        return;
+      }
+      // 后端已在统计接口返回分类时，setPortNum 已写入 offlineTypeRaw，避免重复请求
+      if (this._offlineTypeFromPort) {
+        this.loadingOfflineType = false;
+        return;
+      }
+      this.loadingOfflineType = true;
+      try {
+        const pageSize = 500;
+        let page = 1;
+        let total = 0;
+        let all = [];
+        // 安全上限：最多聚合 5000 台掉线账号，避免大存量下接口被打爆
+        while (true) {
+          const res = await getaccountinfolist({ page, limit: pageSize, onlineState: 'offline' });
+          const data = (res && res.data) || {};
+          const list = data.list || [];
+          total = Number(data.total) || 0;
+          all = all.concat(list);
+          if (!list.length || all.length >= total || all.length >= 5000) break;
+          page++;
+        }
+        this.offlineTypeRaw = this.aggregateByModel(all);
+      } catch (e) {
+        this.offlineTypeRaw = [];
+      } finally {
+        this.loadingOfflineType = false;
+      }
     },
     editGroup(row, idx) {
       this.type = idx;
@@ -1005,6 +1281,30 @@ export default {
   &:disabled { opacity: .55; cursor: default; }
 }
 .stat_date_icon { margin-left: 6px; color: #ff8f09; font-style: normal; align-self: center; }
+// ===== 红色框位置：掉线账号类型占比汇总 =====
+.offline_a_bar{position:relative;flex:none;display:inline-flex;align-items:center;gap:10px;margin:0 14px;background:#fff;border:1px solid #e3e9f4;border-radius:999px;padding:5px 14px 5px 8px}
+.offline_a_dot{width:22px;height:22px;border-radius:50%;background:#fff1f1;color:#f56c6c;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+.offline_a_title{font-size:12px;font-weight:700;color:#1f2b45;white-space:nowrap;line-height:1.25}
+.offline_a_title small{display:block;font-size:9.5px;font-weight:400;color:#93a1bb}
+.offline_a_track{flex:none;width:150px;height:8px;border-radius:999px;background:#eef1f7;display:flex;overflow:hidden}
+.offline_a_track span{height:100%;transition:width .4s ease}
+.offline_a_total{font-size:12px;color:#1f2b45;font-weight:700;white-space:nowrap;text-align:left;line-height:1.2}
+.offline_a_total small{display:block;font-size:9.5px;color:#93a1bb;font-weight:400}
+.offline_a_empty{flex:1;text-align:center;font-size:12px;color:#93a1bb;line-height:26px}
+.offline_a_pop{position:absolute;left:8px;top:calc(100% + 10px);width:min(460px,92vw);z-index:60;background:rgb(38,38,38);border-radius:10px;padding:12px 16px 12px;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.offline_a_pop:before{content:'';position:absolute;left:36px;top:-6px;width:12px;height:12px;background:rgb(38,38,38);transform:rotate(45deg)}
+.offline_a_pop_title{font-size:13px;font-weight:700;margin-bottom:6px}
+.offline_a_row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.offline_a_row:hover,.offline_a_row.on{background:rgba(255,255,255,.09)}
+.offline_a_sw{width:8px;height:8px;border-radius:2px;flex:none}
+.offline_a_brand{width:76px;font-weight:700}
+.offline_a_bar2{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.offline_a_bar2 i{display:block;height:100%}
+.offline_a_pct{width:46px;text-align:right;font-weight:700;color:#fff}
+.offline_a_cnt{width:64px;text-align:right;color:rgba(255,255,255,.65)}
+.offline_a_models{flex-basis:100%;font-size:11px;color:rgba(255,255,255,.55);padding:1px 6px 4px 16px;line-height:1.5;word-break:break-all}
+.offline_a_more{margin-top:7px;font-size:11px;color:rgba(255,255,255,.55)}
+@media (max-width: 900px){.stat_section_label{flex-wrap:wrap;gap:8px}.offline_a_bar{order:3;margin:0}.offline_a_track{width:100px}}
 .stat_grid_fused {
   display: flex;
   gap: 14px;
@@ -1387,7 +1687,7 @@ export default {
   vertical-align: middle;
 }
 
-// 设备ID：默认只显示 ID，悬浮时出现复制图标
+// 账号ID：默认只显示 ID，悬浮时出现复制图标
 .device-id-cell {
   display: inline-flex;
   align-items: center;
@@ -1531,3 +1831,5 @@ export default {
   }
 }
 </style>
+<!-- 掉线占比悬浮卡改为自绘 fixed 浮层，样式在 scoped 内即可生效 -->
+

@@ -53,7 +53,7 @@
       </button>
     </div>
 
-    <!-- ===== 统计卡（数据来源：设备管理 getwaport 接口） ===== -->
+    <!-- ===== 统计卡（数据来源：账号管理 getwaport 接口） ===== -->
     <div class="dash_stats">
       <div v-for="item in statList" :key="item.key" class="dash_stat">
         <span class="dash_stat_icon" :class="'is-' + item.theme">
@@ -75,7 +75,7 @@
 
     <!-- ===== 图表区：左总量盘 / 右今日新增盘，柱宽减半，两图同高同基线 ===== -->
     <div class="dash_row">
-      <!-- 左：设备数据分布（总量，0-1万刻度） -->
+      <!-- 左：账号数据分布（总量，0-1万刻度） -->
       <section class="dash_card dash_chart">
         <div class="dash_card_hd">
           <h2>{{ $t('sys_d012') }}</h2>
@@ -154,10 +154,10 @@
         </div>
       </section>
 
-      <!-- 设备状态 -->
+      <!-- 账号状态 -->
       <section class="dash_card dash_ring">
         <div class="dash_card_hd">
-          <h2>{{ $t('sys_d014') }}</h2>
+          <h2>账号状态</h2>
           <span class="dash_card_sub">{{ $t('sys_d015') }}</span>
         </div>
         <div class="dash_ring_wrap">
@@ -206,14 +206,14 @@ export default {
       loadingPort: false,
       // 数字滚动动画只在首次播放
       statAnimated: true,
-      // 统计卡：与「设备管理」页面上方四个数字保持一致
+      // 统计卡：与「账号管理」页面上方四个数字保持一致
       statList: [
-        { key: 'device', name: '设备总数', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-s-data', theme: 'blue' },
-        { key: 'online', name: '在线设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-connection', theme: 'cyan' },
-        { key: 'least', name: '可用设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-circle-check', theme: 'green' },
-        { key: 'offline', name: '离线设备', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-remove-outline', theme: 'gray' }
+        { key: 'device', name: '账号总数', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-s-data', theme: 'blue' },
+        { key: 'online', name: '在线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-connection', theme: 'cyan' },
+        { key: 'least', name: '可用账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-circle-check', theme: 'green' },
+        { key: 'offline', name: '离线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-remove-outline', theme: 'gray' }
       ],
-      // 设备在线分布（与统计卡同源，来自 getwaport）
+      // 账号在线分布（与统计卡同源，来自 getwaport）
       accountStat: {
         online: 0,
         least: 0,
@@ -266,9 +266,9 @@ export default {
       }))
     },
     // 右图：今日新增四项，与左图一一对应，独立刻度固定上限 3000
-    // 标签用今日口径（第一个是「今日总设备」，避免和左图「设备总数」撞名）
+    // 标签用今日口径（第一个是「今日总账号」，避免和左图「账号总数」撞名）
     todayChartData() {
-      const todayNames = ['今日总设备', '今日在线设备', '今日可用设备', '今日离线设备']
+      const todayNames = ['今日总账号', '今日在线账号', '今日可用账号', '今日离线账号']
       const src = this.statList.map((item, i) => ({
         name: todayNames[i] || item.name,
         value: Number(item.todayNum) || 0
@@ -291,12 +291,12 @@ export default {
         style: 'top:' + ((1 - rate) * 100) + '%'
       }))
     },
-    // 饼图口径：在线 / 离线为互斥的两类，合计 = 设备总数
-    // 「可用设备」是离线设备中还能接任务的子集，不能再单独占一块，否则重复计数
+    // 饼图口径：在线 / 离线为互斥的两类，合计 = 账号总数
+    // 「可用账号」是离线账号中还能接任务的子集，不能再单独占一块，否则重复计数
     legendList() {
       return [
-        { key: 'online', name: '在线设备', num: this.accountStat.online, color: '#159bb2' },
-        { key: 'offline', name: '离线设备', num: this.accountStat.offline, color: '#aeb8c9' }
+        { key: 'online', name: '在线账号', num: this.accountStat.online, color: '#159bb2' },
+        { key: 'offline', name: '离线账号', num: this.accountStat.offline, color: '#aeb8c9' }
       ]
     },
     totalAccount() {
@@ -340,7 +340,7 @@ export default {
       this.getPortNum()
       this.startAutoRefresh()
     },
-    // 设备统计接口：与设备管理页使用同一个 getwaport，取同样四个数字
+    // 账号统计接口：与账号管理页使用同一个 getwaport，取同样四个数字
     async getPortNum() {
       this.loadingPort = true
       try {
@@ -350,7 +350,7 @@ export default {
         const online = Number(port.online_num) || 0
         const least = Number(port.least_num) || 0
         const offline = Number(port.offline_num) || 0
-        // 今日新增：与设备页同字段兼容命名；后端未返回则不显示角标（避免 +0）
+        // 今日新增：与账号页同字段兼容命名；后端未返回则不显示角标（避免 +0）
         const pickToday = (...keys) => {
           for (const k of keys) {
             if (port[k] !== undefined && port[k] !== null && port[k] !== '') {
@@ -829,7 +829,7 @@ export default {
   }
 }
 
-/* ================= 设备数据分布图 ================= */
+/* ================= 账号数据分布图 ================= */
 .dash_chart {
   flex: 1;
   min-width: 0;

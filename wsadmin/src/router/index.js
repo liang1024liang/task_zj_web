@@ -93,7 +93,7 @@ export const asyncRoutes = [
         component: () => import('@/views/storeroom/whats-app-list'),
         name: 'whats-app-list',
         meta: {
-          title: "设备管理(安卓终端)",
+          title: "账号管理(安卓终端)",
           icon: 'monitor'
         }
       },
