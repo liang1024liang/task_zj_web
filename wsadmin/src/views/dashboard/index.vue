@@ -65,7 +65,10 @@
             <odometer-num :value="item.num" :animate="statAnimated" :height="26" :font-size="26" />
           </b>
           <span>{{ item.name }}</span>
-          <span class="dash_today_badge">+{{ formatNumber(item.todayNum) }} 今日新增</span>
+        </div>
+        <div class="dash_today_block" :class="'is-' + item.theme">
+          <small>今日新增</small>
+          <strong><span class="dash_today_arrow">↑</span><odometer-num :value="item.todayNum" :animate="statAnimated" :height="21" :font-size="17" /></strong>
         </div>
       </div>
     </div>
@@ -723,19 +726,46 @@ export default {
   color: var(--ok);
 }
 
-// 今日新增角标：每张统计卡下各一枚，浅橙底橙字，不抢主数字
-.dash_today_badge {
-  align-self: flex-start;
-  margin-top: 6px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #fff3e0;
-  border: 1px solid #ffd8a3;
-  color: #f57c00;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
+// 今日新增靠右竖排成块：颜色跟左边图标同主题色
+.dash_today_block {
+  &.is-blue  { --stat-color: #3b6cf6; }
+  &.is-cyan  { --stat-color: #159bb2; }
+  &.is-green { --stat-color: #12b76a; }
+  &.is-gray  { --stat-color: #7a88a3; }
+  flex: none;
+  margin-left: auto;
+  padding-left: 14px;
+  border-left: 1px solid #eef1f7;
+  text-align: right;
+  align-self: center;
+  color: var(--stat-color, #3b6cf6);
+  small {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    color: inherit;
+    opacity: .72;
+    margin-bottom: 3px;
+    white-space: nowrap;
+  }
+  strong {
+    display: inline-flex;
+    align-items: center;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 21px;
+    color: inherit;
+    white-space: nowrap;
+  }
+}
+.dash_today_block ::v-deep .odo_num,
+.dash_today_block ::v-deep .odo_cell { color: inherit; }
+.dash_today_arrow {
+  margin-right: 2px;
+  font-size: 12px;
+  line-height: 1;
+  color: inherit;
+  vertical-align: 2px;
 }
 
 /* ================= 卡片通用 ================= */

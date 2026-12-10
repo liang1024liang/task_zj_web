@@ -1,74 +1,29 @@
 <template>
   <div ref="appEle" class="common-main">
     <div class="common-header">
-      <!-- 01 设备总览（存量） -->
-      <div class="stat_group_hd">
-        <span class="stat_group_no is-dark">01</span>
-        <span class="stat_group_text">
-          <b>设备总览</b>
-          <small>全部存量设备 · TOTAL INVENTORY</small>
-        </span>
-        <span class="stat_group_pill is-total">存量 · 全部设备</span>
-      </div>
-      <div class="stat_row">
-        <div
-          v-for="(item, idx) in allPortList"
-          v-show="item != ''"
-          :key="idx"
-          class="stat_item">
-          <div class="stat_card" :class="'is-' + item.theme">
-            <span class="stat_icon">
-              <i v-if="loadingPort" class="el-icon-loading" />
-              <i v-else :class="item.icon" />
-            </span>
-            <div class="stat_info">
-              <span class="stat_num">
-                <odometer-num :value="item.num" :animate="statAnimated" />
-              </span>
-              <span class="stat_title">{{ item.name }}</span>
-            </div>
-            <div class="refsh_icon" @click="getPortNum">
-              <i class="el-icon-refresh" size="16" />
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- 分界 -->
-      <div class="stat_divider"><span>今日增量</span></div>
-      <!-- 02 今日新增（增量）：独立渐变虚线面板，与存量明确区分 -->
-      <section class="stat_panel_today">
-        <div class="stat_panel_hd">
-          <span class="stat_group_no is-today">02</span>
-          <span class="stat_group_text">
-            <b>今日新增 <i class="el-icon-date stat_date_icon" /></b>
-            <small>今日入库设备 · TODAY'S NEW · {{ todayDateText }}</small>
-          </span>
-        </div>
-        <div class="stat_row stat_row_today">
-          <div
-            v-for="(item, idx) in todayPortList"
-            v-show="item != ''"
-            :key="idx"
-            class="stat_item">
-            <div class="stat_card stat_card_today" :class="'is-' + item.theme">
+      <!-- 单容器融合（WeatherBox 风格）：一组四卡，每卡总量在上、今日新增在下 -->
+      <div class="stat_unified_panel">
+        <div class="stat_section_label">设备总览 <span>全部存量设备 · 今日新增 {{ todayDateText }}</span><i class="el-icon-date stat_date_icon" /></div>
+        <div class="stat_grid_fused">
+          <div v-for="(item, idx) in allPortList" v-show="item != ''" :key="idx" class="stat_item">
+            <div class="stat_card" :class="'is-' + item.theme">
               <span class="stat_icon">
                 <i v-if="loadingPort" class="el-icon-loading" />
                 <i v-else :class="item.icon" />
-                <span v-if="!loadingPort" class="stat_badge">+</span>
               </span>
               <div class="stat_info">
-                <span class="stat_num stat_num_today">
-                  <span class="stat_plus">+</span><odometer-num :value="item.num" :animate="statAnimated" />
-                </span>
+                <span class="stat_num"><odometer-num :value="item.num" :animate="statAnimated" /></span>
                 <span class="stat_title">{{ item.name }}</span>
               </div>
-              <div class="refsh_icon" @click="getPortNum">
-                <i class="el-icon-refresh" size="16" />
+              <div class="stat_today_block" :style="{ color: statThemeColor(item.theme) }">
+                <small>今日新增</small>
+                <strong><span class="stat_plus">↑</span><odometer-num :value="todayPortList[idx] ? todayPortList[idx].num : 0" :animate="statAnimated" :height="22" :font-size="18" /></strong>
               </div>
+              <div class="refsh_icon" @click="getPortNum"><i class="el-icon-refresh" size="16" /></div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
       <!-- 筛选条件 -->
       <el-form :inline="true" size="small" class="filter_bar">
         <el-form-item label="设备ID">
@@ -653,6 +608,16 @@ export default {
     window.removeEventListener('resize', this.setFullHeight);
   },
   methods: {
+    // 今日新增跟左边图标同色：按 theme 直接返回色值，模板内联绑定，不依赖 CSS 变量继承
+    statThemeColor(theme) {
+      const map = {
+        blue: '#3b6cf6',
+        cyan: '#159bb2',
+        green: '#12b76a',
+        gray: '#7a88a3'
+      }
+      return map[theme] || '#3b6cf6'
+    },
     setFullHeight() {
       const tableEle = this.$refs.tableEle;
       if (!tableEle) return;
@@ -932,168 +897,138 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
-// ===== 顶部统计卡片 =====
-.stat_row {
-  display: flex;
-  gap: 16px;
+// ===== 顶部统计：跟 WeatherBox 所在页同一底色（#f4f6fb），一组四卡融合 =====
+.stat_unified_panel {
+  padding: 16px 18px 18px;
+  border-radius: 12px;
+  background: #f4f6fb;
+  border: 1px solid #e3e9f4;
 }
-
-// ===== 分组头：01 存量 / 02 增量，明确两个口径 =====
-.stat_group_hd {
+.stat_section_label {
   display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.stat_group_no {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-right: 12px;
-  border-radius: 9px;
+  align-items: baseline;
+  margin-bottom: 12px;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: .5px;
-  &.is-dark { background: #1f2b45; color: #fff; }
-  &.is-today { background: #fff; color: #159bb2; border: 1px solid #bed9e8; }
-}
-.stat_group_text {
-  display: flex;
-  flex-direction: column;
-  b { font-size: 17px; font-weight: 700; color: #1f2b45; line-height: 1.25; }
-  small { margin-top: 2px; font-size: 11px; letter-spacing: 1px; color: #93a1bb; }
-}
-.stat_date_icon { margin-left: 4px; color: #ff8f09; font-style: normal; }
-.stat_group_pill {
-  margin-left: auto;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  &.is-total { background: #eef2f8; color: #5a6a86; }
-}
-// 分界线
-.stat_divider {
-  position: relative;
-  height: 1px;
-  margin: 22px 0 16px;
-  background: #d8e0ee;
+  color: #1f2b45;
   span {
-    position: absolute; right: 0; top: -10px;
-    padding-left: 12px; background: #fff;
-    font-size: 13px; font-weight: 700; color: #159bb2;
+    margin-left: 8px;
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: .4px;
+    color: #93a1bb;
   }
 }
-// 今日新增面板：蓝绿渐变 + 虚线边框，与白底存量卡明显区分
-.stat_panel_today {
-  padding: 18px 20px 20px;
-  border-radius: 16px;
-  background: linear-gradient(90deg, #eef4ff 0%, #e6f8f1 100%);
-  border: 1.5px dashed #7db8d4;
-  box-shadow: 0 6px 20px rgba(31,43,69,.06);
+.stat_date_icon { margin-left: 6px; color: #ff8f09; font-style: normal; align-self: center; }
+.stat_grid_fused {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
 }
-.stat_panel_hd {
-  display: flex; align-items: center; margin-bottom: 14px;
+@media (max-width: 1100px) {
+  .stat_grid_fused { flex-wrap: wrap; }
+  .stat_grid_fused .stat_item { flex: 1 1 46%; }
 }
-.stat_row_today {
-  .stat_card { height: 104px; }
+@media (max-width: 640px) {
+  .stat_grid_fused .stat_item { flex: 1 1 100%; }
 }
-.stat_card_today {
-  border-color: #d2e4ee;
-  box-shadow: 0 4px 14px rgba(31,43,69,.06);
-  // 顶部主题色条，区别于存量卡的左侧竖条
-  &::before {
-    left: 14px; right: 14px; top: 0; bottom: auto;
-    width: auto; height: 4px; border-radius: 0 0 4px 4px;
+.stat_today_block {
+  flex: none;
+  text-align: right;
+  border-left: 1px solid #eef1f7;
+  padding-left: 14px;
+  margin-left: 14px;
+  align-self: center;
+  // 整块跟随左边图标主题色：颜色由模板内联绑定（statThemeColor），小字/数值统一继承
+  color: var(--stat-color, #3b6cf6);
+  small {
+    display: block;
+    font-size: 11.5px;
+    color: inherit;
+    opacity: .72;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    white-space: nowrap;
   }
-  .stat_icon { position: relative; }
+  strong {
+    display: inline-flex;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 22px;
+    color: inherit;
+    white-space: nowrap;
+  }
 }
-.stat_badge {
-  position: absolute; right: -3px; top: -3px;
-  display: flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; line-height: 1;
-  border-radius: 50%; background: #ff8f09; color: #fff;
-  font-size: 13px; font-weight: 700; text-align: center;
-  border: 2px solid #fff;
-  box-sizing: border-box;
+// OdometerNum 在 scoped 子组件内，需显式继承父级主题色（写在顶层，避免嵌套 ::v-deep 导致编译/HMR 异常）
+.stat_today_block ::v-deep .odo_num,
+.stat_today_block ::v-deep .odo_cell {
+  color: inherit;
 }
-.stat_num_today { display: flex; align-items: center; color: var(--stat-color, #409eff); }
-.stat_plus { margin-right: 2px; line-height: 1; }
+.stat_plus { margin-right: 2px; font-size: 13px; line-height: 1; color: inherit; vertical-align: 2px; }
 
 .stat_item {
   flex: 1;
   min-width: 0;
 }
 
+// 方案A卡内布局：图标在左、大数字居左、今日新增靠右竖排成块；其余不动
 .stat_card {
   position: relative;
   display: flex;
   align-items: center;
-  height: 86px;
+  height: 112px;
   padding: 0 18px;
   background: #fff;
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border-radius: 14px;
+  border: 1px solid #e3e9f4;
   overflow: hidden;
-  transition: box-shadow .25s, transform .25s;
+  transition: border-color .2s;
 
-  // 左侧主题色竖条
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: var(--stat-color, #409eff);
-  }
+  &:hover { border-color: #c9d6ee; }
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px 0 rgba(0, 0, 0, .1);
-  }
-
-  &.is-blue  { --stat-color: #409eff; --stat-bg: #ecf5ff; }
-  &.is-green { --stat-color: #67c23a; --stat-bg: #f0f9eb; }
-  &.is-cyan  { --stat-color: #159bb2; --stat-bg: #e8f8fb; }
-  &.is-gray  { --stat-color: #909399; --stat-bg: #f4f4f5; }
+  &.is-blue  { --stat-color: #3b6cf6; --stat-bg: #eef3ff; --stat-border: #c7d7fb; }
+  &.is-green { --stat-color: #12b76a; --stat-bg: #e8f9f1; --stat-border: #b9e8cf; }
+  &.is-cyan  { --stat-color: #159bb2; --stat-bg: #e8f8fb; --stat-border: #b5e3ec; }
+  &.is-gray  { --stat-color: #7a88a3; --stat-bg: #f1f4f9; --stat-border: #d3dae6; }
 }
 
-// 圆形图标
+// 圆形图标（方案A）
 .stat_icon {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-right: 16px;
-  font-size: 24px;
-  color: var(--stat-color, #409eff);
-  background: var(--stat-bg, #ecf5ff);
+  width: 46px;
+  height: 46px;
+  margin-right: 14px;
+  font-size: 20px;
+  color: var(--stat-color, #3b6cf6);
+  background: var(--stat-bg, #eef3ff);
   border-radius: 50%;
 }
 
-// 数字 + 标题
+// 数字 + 标题：占满中间区，把今日新增块推到卡片右侧（方案A）
 .stat_info {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
 .stat_num {
+  display: block;
   font-size: 28px;
   font-weight: 600;
   line-height: 34px;
-  color: #303133;
+  color: #1f2b45;
   font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 .stat_title {
   margin-top: 3px;
-  font-size: 13px;
-  color: #909399;
+  font-size: 12.5px;
+  color: #5a6a86;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
