@@ -282,7 +282,7 @@
             @row-click="rowSelectChange"
           >
             <u-table-column :reserve-selection="true" type="selection" width="55" />
-            <u-table-column label="账号ID" prop="deviceId" min-width="140">
+            <u-table-column label="账号ID" prop="deviceId" width="120">
               <template slot-scope="scope">
                 <span class="device-id-cell">
                   <span class="device-id-text">{{ scope.row.deviceId || '-' }}</span>
@@ -295,7 +295,30 @@
                 </span>
               </template>
             </u-table-column>
-            <u-table-column :label="$t('sys_c022')" width="100" prop="onlineState">
+             <u-table-column label="模块ID" min-width="100" prop="moduleId">
+              <template slot="header">
+                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,6)">
+                  <span :class="[model1.moduleId?'dropdown_title':'']" style="color:#909399">账号类型
+                    <i class="el-icon-arrow-down el-icon--right" />
+                  </span>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item
+                      v-for="(item,idx) in moduleList"
+                      :key="idx"
+                      :class="{'dropdown_selected':item.value==model1.moduleId}"
+                      :command="item.value"
+                    >{{ item.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </template>
+              <template slot-scope="scope">
+                <el-tag :type="handleTag(moduleList, getRowModuleId(scope.row))" size="small">
+                  {{ getOptionLabel(moduleList, getRowModuleId(scope.row)) }}
+                </el-tag>
+              </template>
+            </u-table-column>
+            <u-table-column :label="$t('sys_c022')" width="120" prop="onlineState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,1)">
                   <span :class="[model1.onlineState?'dropdown_title':'']" style="color:#909399">账号状态
@@ -319,7 +342,7 @@
               </template>
             </u-table-column>
             <!-- <u-table-column label="国家代码" prop="countryCode" width="100" /> -->
-            <u-table-column label="国家" prop="countryName" min-width="100">
+            <u-table-column label="国家" prop="countryName" width="120">
               <template slot-scope="scope">
                 <span class="flag-cell">
                   <img
@@ -331,7 +354,6 @@
                 </span>
               </template>
             </u-table-column>
-            <u-table-column label="账号型号" prop="deviceModel" min-width="100" />
             <u-table-column label="屏幕状态" width="130" prop="screenState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,2)">
@@ -358,17 +380,17 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="执行状态" min-width="100" prop="loadState">
+            <u-table-column label="WS状态" min-width="100" prop="wsStatus">
               <template slot="header">
-                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,3)">
-                  <span :class="[model1.loadState?'dropdown_title':'']" style="color:#909399">执行状态
+                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,5)">
+                  <span :class="[model1.wsStatus?'dropdown_title':'']" style="color:#909399">WS状态
                     <i class="el-icon-arrow-down el-icon--right" />
                   </span>
                   <el-dropdown-menu slot="dropdown">
                     <el-dropdown-item
-                      v-for="(item,idx) in runStatus"
+                      v-for="(item,idx) in wsStatusList"
                       :key="idx"
-                      :class="{'dropdown_selected':item.value==model1.loadState}"
+                      :class="{'dropdown_selected':item.value==model1.wsStatus}"
                       :command="item.value"
                     >{{ item.label }}
                     </el-dropdown-item>
@@ -376,12 +398,12 @@
                 </el-dropdown>
               </template>
               <template slot-scope="scope">
-                <el-tag :type="handleTag(runStatus, scope.row.loadState)" size="small">
-                  {{ getOptionLabel(runStatus, scope.row.loadState) }}
+                <el-tag :type="handleTag(wsStatusList, getRowWsStatus(scope.row))" size="small">
+                  {{ getOptionLabel(wsStatusList, getRowWsStatus(scope.row)) }}
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="账号版本" prop="appVersionName" min-width="110" align="center" header-align="left">
+            <!-- <u-table-column label="账号版本" prop="appVersionName" min-width="110" align="center" header-align="left">
               <template slot="header">
                 <span class="col_header">
                   <svg-icon icon-class="mobile" class-name="col_header_icon" />
@@ -396,7 +418,7 @@
               <template slot-scope="scope">
                  {{ scope.row.moduleVersion || '-' }}
               </template>
-            </u-table-column>
+            </u-table-column> -->
             <u-table-column label="模块状态" min-width="100" prop="moduleState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,4)">
@@ -420,6 +442,30 @@
                 </el-tag>
               </template>
             </u-table-column>
+            <u-table-column label="执行状态" min-width="100" prop="loadState">
+              <template slot="header">
+                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,3)">
+                  <span :class="[model1.loadState?'dropdown_title':'']" style="color:#909399">执行状态
+                    <i class="el-icon-arrow-down el-icon--right" />
+                  </span>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item
+                      v-for="(item,idx) in runStatus"
+                      :key="idx"
+                      :class="{'dropdown_selected':item.value==model1.loadState}"
+                      :command="item.value"
+                    >{{ item.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </template>
+              <template slot-scope="scope">
+                <el-tag :type="handleTag(runStatus, scope.row.loadState)" size="small">
+                  {{ getOptionLabel(runStatus, scope.row.loadState) }}
+                </el-tag>
+              </template>
+            </u-table-column>
+            <u-table-column label="账号型号" prop="deviceModel" min-width="100" />
             <u-table-column label="支持的操作" prop="supportedActions" min-width="100" >
               <template slot-scope="scope">
                   <el-tag :type="handleTag(sendStatus, scope.row.isSend)" size="small">
@@ -506,6 +552,8 @@ const createFilterModel = () => ({
   screenState: '',
   loadState: '',
   moduleState: '',
+  wsStatus: 0,
+  moduleId: '',
   sort_type: 1,
   group_name: '',
   deviceId: '',
@@ -597,6 +645,22 @@ export default {
         { value: '', label: this.$t('sys_l053') },
         { value: 'screen_off', label: '息屏', type: 'info' },
         { value: 'screen_on', label: '亮屏', type: 'success' }
+      ]
+    },
+    // ws状态：0-全部 1-正常 2-封号（number 类型，筛选时传 ws_status，0 不传）
+    wsStatusList() {
+      return [
+        { value: 0, label: '全部', type: 'info' },
+        { value: 1, label: '正常', type: 'success' },
+        { value: 2, label: '封号', type: 'danger' }
+      ]
+    },
+    // 模块id：ws个人 / ws商业（筛选时传 moduleId）
+    moduleList() {
+      return [
+        { value: '', label: this.$t('sys_l053'), type: 'info' },
+        { value: 'mod_com.whatsapp', label: 'ws个人', type: 'success' },
+        { value: 'mod_com.whatsapp.w4b', label: 'ws商业', type: 'warning' }
       ]
     },
     deviceStatus() {
@@ -694,7 +758,8 @@ export default {
     // 首次加载时播放数字滚动动画，之后（刷新/筛选）只更新数值
     this.statAnimated = true;
     this.getPortNum();
-    this.getOfflineTypeSummary();
+    // 掉线类型占比仅开发环境展示，正式环境不请求数据
+    if (this.IsShow) this.getOfflineTypeSummary();
     this.initNumberGroup();
     this.initNumberList();
   },
@@ -749,7 +814,9 @@ export default {
         1: 'onlineState',
         2: 'screenState',
         3: 'loadState',
-        4: 'moduleState'
+        4: 'moduleState',
+        5: 'wsStatus',
+        6: 'moduleId'
       };
       const field = fieldMap[idx];
       if (!field) return;
@@ -764,6 +831,18 @@ export default {
     getOptionLabel(options, value) {
       const item = this.getOption(options, value);
       return item.label || '-';
+    },
+    // ws状态是 number 类型（0/1/2），兼容后端返回字符串或 ws_status 命名
+    getRowWsStatus(row) {
+      if (!row) return '';
+      const val = row.ws_status !== undefined && row.ws_status !== null ? row.ws_status : row.wsStatus;
+      if (val === undefined || val === null || val === '') return '';
+      return Number(val);
+    },
+    // 模块id兼容 moduleId / module_id 两种返回
+    getRowModuleId(row) {
+      if (!row) return '';
+      return row.moduleId || row.module_id || '';
     },
     // 从行数据里取国家码：优先 countryCode，其次用中文国家名反查
     getCountryCode(row) {
@@ -829,6 +908,13 @@ export default {
       }
       if (this.model1.moduleState) {
         params.moduleState = this.model1.moduleState;
+      }
+      // ws状态是 number：0-全部不传，1-正常 / 2-封号才传
+      if (this.model1.wsStatus) {
+        params.ws_status = Number(this.model1.wsStatus);
+      }
+      if (this.model1.moduleId) {
+        params.moduleId = this.model1.moduleId;
       }
       // 假数据模式：本地过滤 + 分页，不请求后端
       if (USE_MOCK) {
@@ -916,7 +1002,7 @@ export default {
     async handleRefreshStats() {
       this._offlineTypeFromPort = false;
       await this.getPortNum();
-      await this.getOfflineTypeSummary();
+      if (this.IsShow) await this.getOfflineTypeSummary();
     },
     formatNum(num) {
       return (Number(num) || 0).toLocaleString('en-US');
@@ -1051,6 +1137,8 @@ export default {
       return Object.keys(map).map(name => ({ name, num: map[name] }));
     },
     async getOfflineTypeSummary() {
+      // 仅开发环境展示，正式环境直接跳过，不发任何请求
+      if (!this.IsShow) return;
       // 假数据模式：用本地假列表里掉线的账号按型号聚合
       if (USE_MOCK) {
         this.loadingOfflineType = true;
@@ -1715,7 +1803,7 @@ export default {
 .flag-cell {
   display: flex;
   align-items: center;
-  // justify-content: center;
+  justify-content: center;
   overflow: hidden;
   span {
     margin-left: 6px;

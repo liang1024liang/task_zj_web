@@ -101,7 +101,7 @@
             <el-tag size="mini" :type="scope.row.status==1?'info':scope.row.status==2?'warning':scope.row.status==5?'success':'danger'"> {{ statusOptions[scope.row.status] }}</el-tag>
           </template>
         </u-table-column>
-        <u-table-column prop="reason" :label="$t('sys_c082')" minWidth="160">
+        <u-table-column prop="reason" :label="$t('sys_c082')" minWidth="100">
           <template slot-scope="scope">
             <el-tooltip class="item" effect="dark" :content="scope.row.reason" placement="top-end">
               <div style="width: 140px;overflow: hidden;text-overflow:ellipsis;white-space: nowrap;">{{ scope.row.reason||"-" }}</div>
