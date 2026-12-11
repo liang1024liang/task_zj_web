@@ -82,19 +82,12 @@
           <span class="dash_card_sub">{{ $t('sys_d013') }}</span>
         </div>
         <div class="dash_bars">
-          <!-- 左侧 Y 轴刻度：上限 1 万，每 1000 一格 -->
+          <!-- 左侧 Y 轴刻度：按数据自适应上限（留 10% 余量），11 格等分 -->
           <div class="dash_axis_y">
-            <span class="dash_axis_y_max">1万</span>
-            <span class="dash_axis_y_90">9000</span>
-            <span class="dash_axis_y_80">8000</span>
-            <span class="dash_axis_y_70">7000</span>
-            <span class="dash_axis_y_60">6000</span>
-            <span class="dash_axis_y_50">5000</span>
-            <span class="dash_axis_y_40">4000</span>
-            <span class="dash_axis_y_30">3000</span>
-            <span class="dash_axis_y_20">2000</span>
-            <span class="dash_axis_y_10">1000</span>
-            <span class="dash_axis_y_min">0</span>
+            <span
+              v-for="(t, ti) in axisTicks"
+              :key="ti"
+              :style="t.style">{{ t.label }}</span>
           </div>
           <div v-for="(d, i) in chartData" :key="i" class="dash_bar_item">
             <div class="dash_bar_track">
@@ -192,10 +185,22 @@ import WeatherBox from '@/components/WeatherBox/index'
 import OdometerNum from '@/components/OdometerNum/index'
 import { getwaport } from '@/api/device'
 
-// Y 轴固定上限（1 万），刻度与水位都按这个基准算
+// Y 轴固定下限（1 万），数据不超过这个值时保持原刻度
 const AXIS_MAX = 10000
-// 今日新增图 Y 轴固定上限 3000（每日新增量级远小于总量，不能按 10 之类小上限算）
+// 今日新增图 Y 轴下限 3000（每日新增量级远小于总量，不能按 10 之类小下限算）
 const TODAY_AXIS_MAX = 3000
+
+// Y 轴上限：取数据最大值上浮 10%，再规整到 1/2/5 × 10^n 的整数刻度；
+// 数据不超过下限时直接用下限，保证小数据量下的显示和原来一致
+function niceAxisMax(values, floor) {
+  const dataMax = Math.max.apply(null, (values || []).concat([0]))
+  const target = dataMax * 1.1
+  if (!target || target <= floor) return floor
+  const pow = Math.pow(10, Math.floor(Math.log10(target)))
+  const base = target / pow
+  const nice = base <= 1 ? 1 : base <= 2 ? 2 : base <= 5 ? 5 : 10
+  return nice * pow
+}
 
 export default {
   name: 'Dashboard',
@@ -252,8 +257,8 @@ export default {
         name: item.name,
         value: Number(item.num) || 0
       }))
-      // Y 轴固定上限 5 万，水位按固定刻度计算，不随数据自适应缩放
-      const max = AXIS_MAX
+      // Y 轴上限按数据自适应（留 10% 余量），避免数值接近上限时柱子顶满
+      const max = this.axisMax
       const dataMax = Math.max.apply(null, src.map(d => d.value))
       return src.map((d, i) => ({
         ...d,
@@ -265,7 +270,30 @@ export default {
         peak: dataMax > 0 && d.value === dataMax
       }))
     },
-    // 右图：今日新增四项，与左图一一对应，独立刻度固定上限 3000
+    // 左图 Y 轴上限：数据最大值上浮 10% 后取 1/2/5 档位（不超过 1 万时保持 1 万）
+    axisMax() {
+      return niceAxisMax(this.statList.map(item => Number(item.num) || 0), AXIS_MAX)
+    },
+    // 左图 11 格刻度（0 ~ 上限），带「万」简写，位置按百分比定位
+    axisTicks() {
+      const max = this.axisMax
+      const fmt = v => {
+        if (v === 0) return '0'
+        if (v >= 10000) {
+          const w = v / 10000
+          return (Number.isInteger(w) ? w : w.toFixed(1)) + '万'
+        }
+        return String(v)
+      }
+      return Array.from({ length: 11 }, (_, i) => {
+        const rate = 1 - i / 10
+        return {
+          label: fmt(Math.round(max * rate)),
+          style: 'top:' + (i * 10) + '%'
+        }
+      })
+    },
+    // 右图：今日新增四项，与左图一一对应，刻度同样自适应
     // 标签用今日口径（第一个是「今日总账号」，避免和左图「账号总数」撞名）
     todayChartData() {
       const todayNames = ['今日总账号', '今日在线账号', '今日可用账号', '今日离线账号']
@@ -274,7 +302,7 @@ export default {
         value: Number(item.todayNum) || 0
       }))
       const dataMax = Math.max.apply(null, src.map(d => d.value).concat([0]))
-      const max = TODAY_AXIS_MAX
+      const max = this.todayAxisMax
       return src.map((d, i) => ({
         ...d,
         color: ['blue', 'cyan', 'green', 'gray'][i],
@@ -284,10 +312,26 @@ export default {
         axisMax: max
       }))
     },
+    // 右图 Y 轴上限：与左图同一套算法（最大值上浮 10%，取 1/2/5 档位）
+    todayAxisMax() {
+      return niceAxisMax(this.statList.map(item => Number(item.todayNum) || 0), TODAY_AXIS_MAX)
+    },
     todayTicks() {
-      const max = TODAY_AXIS_MAX
-      return [1, 0.75, 0.5, 0.25, 0].map((rate, i) => ({
-        label: rate === 1 ? '3千' : String(Math.round(max * rate)),
+      const max = this.todayAxisMax
+      const fmt = v => {
+        if (v === 0) return '0'
+        if (v >= 10000) {
+          const w = v / 10000
+          return (Number.isInteger(w) ? w : w.toFixed(1)) + '万'
+        }
+        if (v >= 1000) {
+          const k = v / 1000
+          return (Number.isInteger(k) ? k : k.toFixed(1)) + '千'
+        }
+        return String(v)
+      }
+      return [1, 0.75, 0.5, 0.25, 0].map(rate => ({
+        label: fmt(Math.round(max * rate)),
         style: 'top:' + ((1 - rate) * 100) + '%'
       }))
     },
@@ -882,19 +926,6 @@ export default {
   color: var(--ink-3);
   white-space: nowrap;
 }
-
-// 每 1000 一格，共 11 格（0 ~ 1万）
-.dash_axis_y_max { top: 0; }
-.dash_axis_y_90 { top: 10%; }
-.dash_axis_y_80 { top: 20%; }
-.dash_axis_y_70 { top: 30%; }
-.dash_axis_y_60 { top: 40%; }
-.dash_axis_y_50 { top: 50%; }
-.dash_axis_y_40 { top: 60%; }
-.dash_axis_y_30 { top: 70%; }
-.dash_axis_y_20 { top: 80%; }
-.dash_axis_y_10 { top: 90%; }
-.dash_axis_y_min { top: 100%; }
 
 // 网格线：与左侧刻度对应，每 2 万一格（浅色虚线，不太深）
 .dash_bars::before {
