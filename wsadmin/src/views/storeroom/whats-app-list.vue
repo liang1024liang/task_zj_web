@@ -295,7 +295,7 @@
                 </span>
               </template>
             </u-table-column>
-            <u-table-column label="whatsApp账号" minWidth="150" prop="phone">
+            <u-table-column label="WS账号" minWidth="150" prop="phone">
               <template slot-scope="scope">
                 <span class="device-id-cell">
                   <span class="device-id-text">{{ scope.row.phone || '-' }}</span>
@@ -354,10 +354,10 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="WhatsApp状态" width="160" prop="state">
+            <u-table-column label="WS状态" width="140" prop="state">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,7)">
-                  <span :class="[model1.state?'dropdown_title':'']" style="color:#909399">WhatsApp状态
+                  <span :class="[model1.state?'dropdown_title':'']" style="color:#909399">WS状态
                     <i class="el-icon-arrow-down el-icon--right" />
                   </span>
                   <el-dropdown-menu slot="dropdown">
