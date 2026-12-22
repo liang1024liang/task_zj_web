@@ -302,7 +302,7 @@
               </div>
               <div class="wtf2_kv"><span>群发模式</span><b>{{ groupTypeText }}</b></div>
               <div class="wtf2_kv"><span>账号每群发</span><b>{{ taskForm.group1_num }} 条</b></div>
-              <div class="wtf2_kv"><span>发送间隔</span><b>{{ isFastMode ? '不限制' : taskForm.interval_time + '秒' }}</b></div>
+              <div class="wtf2_kv"><span>发送间隔</span><b>{{ isFastMode ? '不限制' : taskForm.interval_time + '分钟' }}</b></div>
               <div class="wtf2_kv"><span>话术条数</span><b>{{ taskForm.materialData.length }} 条</b></div>
               <div class="wtf2_kv"><span>预计耗时</span><b class="big">{{ estimateDuration }}</b></div>
             </div>

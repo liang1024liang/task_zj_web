@@ -464,11 +464,10 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <!-- <u-table-column label="账号版本" prop="appVersionName" min-width="110" align="center" header-align="left">
+            <u-table-column label="WS版本" prop="appVersionName" min-width="110" align="center" header-align="left">
               <template slot="header">
                 <span class="col_header">
-                  <svg-icon icon-class="mobile" class-name="col_header_icon" />
-                  账号版本
+                  <svg-icon icon-class="mobile" class-name="col_header_icon" />WS版本
                 </span>
               </template>
               <template slot-scope="scope">
@@ -479,7 +478,7 @@
               <template slot-scope="scope">
                  {{ scope.row.moduleVersion || '-' }}
               </template>
-            </u-table-column> -->
+            </u-table-column>
             <u-table-column label="模块状态" min-width="100" prop="moduleState">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,4)">
