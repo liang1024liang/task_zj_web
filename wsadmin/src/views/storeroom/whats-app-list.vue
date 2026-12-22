@@ -295,6 +295,19 @@
                 </span>
               </template>
             </u-table-column>
+            <u-table-column label="whatsApp账号" minWidth="150" prop="phone">
+              <template slot-scope="scope">
+                <span class="device-id-cell">
+                  <span class="device-id-text">{{ scope.row.phone || '-' }}</span>
+                  <el-tooltip content="复制WhatsApp账号" placement="top" :enterable="false">
+                    <i
+                      v-if="scope.row.phone"
+                      class="el-icon-document-copy device-id-copy"
+                      @click.stop="handleCopyDeviceId(scope.row.phone, $event)" />
+                  </el-tooltip>
+                </span>
+              </template>
+            </u-table-column>
              <u-table-column label="模块ID" min-width="100" prop="moduleId">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,6)">
@@ -339,6 +352,54 @@
                 <el-tag :type="handleTag(deviceStatus, scope.row.onlineState)" size="small">
                   {{ getOptionLabel(deviceStatus, scope.row.onlineState) }}
                 </el-tag>
+              </template>
+            </u-table-column>
+            <u-table-column label="WhatsApp状态" width="160" prop="state">
+              <template slot="header">
+                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,7)">
+                  <span :class="[model1.state?'dropdown_title':'']" style="color:#909399">WhatsApp状态
+                    <i class="el-icon-arrow-down el-icon--right" />
+                  </span>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item
+                      v-for="(item,idx) in waStateList"
+                      :key="idx"
+                      :class="{'dropdown_selected':item.value==model1.state}"
+                      :command="item.value"
+                    >{{ item.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </template>
+              <template slot-scope="scope">
+                <el-tag v-if="scope.row.state" :type="handleTag(waStateList, scope.row.state)" size="small">
+                  {{ getOptionLabel(waStateList, scope.row.state) }}
+                </el-tag>
+                <span v-else>-</span>
+              </template>
+            </u-table-column>
+            <u-table-column label="封号/申诉状态" width="140" prop="supportBanAppealState">
+              <template slot="header">
+                <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,8)">
+                  <span :class="[model1.supportBanAppealState?'dropdown_title':'']" style="color:#909399">封号/申诉状态
+                    <i class="el-icon-arrow-down el-icon--right" />
+                  </span>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item
+                      v-for="(item,idx) in banAppealStateList"
+                      :key="idx"
+                      :class="{'dropdown_selected':item.value==model1.supportBanAppealState}"
+                      :command="item.value"
+                    >{{ item.label }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </template>
+              <template slot-scope="scope">
+                <el-tag v-if="scope.row.supportBanAppealState" :type="handleTag(banAppealStateList, scope.row.supportBanAppealState)" size="small">
+                  {{ getOptionLabel(banAppealStateList, scope.row.supportBanAppealState) }}
+                </el-tag>
+                <span v-else>-</span>
               </template>
             </u-table-column>
             <!-- <u-table-column label="国家代码" prop="countryCode" width="100" /> -->
@@ -554,6 +615,8 @@ const createFilterModel = () => ({
   moduleState: '',
   wsStatus: 0,
   moduleId: '',
+  state: '',
+  supportBanAppealState: '',
   sort_type: 1,
   group_name: '',
   deviceId: '',
@@ -653,6 +716,24 @@ export default {
         { value: 0, label: '全部', type: 'info' },
         { value: 1, label: '正常', type: 'success' },
         { value: 2, label: '封号', type: 'danger' }
+      ]
+    },
+    // WhatsApp 运行状态（前台/后台），筛选传 state
+    waStateList() {
+      return [
+        { value: '', label: this.$t('sys_l053'), type: 'info' },
+        { value: 'foreground', label: '前台运行', type: 'warning' },
+        { value: 'background', label: '后台运行', type: 'success' }
+      ]
+    },
+    // 封号/申诉状态：空字符串表示未登录、宿主配置键不存在、模块离线或旧版模块未上报
+    banAppealStateList() {
+      return [
+        { value: '', label: this.$t('sys_l053'), type: 'info' },
+        { value: 'UNBANNED', label: '正常', type: 'success' },
+        { value: 'IN_REVIEW', label: '申诉审核中', type: 'warning' },
+        { value: 'PERMANENT_BAN', label: '永久封禁', type: 'danger' },
+        { value: 'TEMP_BAN', label: '临时封禁', type: 'danger' }
       ]
     },
     // 模块id：ws个人 / ws商业（筛选时传 moduleId）
@@ -808,7 +889,7 @@ export default {
       tableCell.toggleRowSelection([{ row: row, selected: true }]);
     },
     // 各列下拉的筛选字段，与 handleNewwork 的 idx 一一对应
-    // 1-账号状态 2-屏幕状态 3-执行状态 4-模块状态
+    // 1-账号状态 2-屏幕状态 3-执行状态 4-模块状态 5-WS状态 6-账号类型 7-WhatsApp状态 8-封号/申诉状态
     handleNewwork(row, idx) {
       const fieldMap = {
         1: 'onlineState',
@@ -816,7 +897,9 @@ export default {
         3: 'loadState',
         4: 'moduleState',
         5: 'wsStatus',
-        6: 'moduleId'
+        6: 'moduleId',
+        7: 'state',
+        8: 'supportBanAppealState'
       };
       const field = fieldMap[idx];
       if (!field) return;
@@ -892,6 +975,7 @@ export default {
         limit: this.model1.limit,
         account: this.model1.account, // 账号
         deviceId: this.model1.deviceId, // 账号ID
+        // phone: this.model1.deviceId, // 账号ID
         group_id: this.model1.group_id, // 分组
         supportedActions: this.model1.isSend, // 语言/国家
         countryCode: (this.model1.lang || '').toUpperCase(),
@@ -915,6 +999,12 @@ export default {
       }
       if (this.model1.moduleId) {
         params.moduleId = this.model1.moduleId;
+      }
+      if (this.model1.state) {
+        params.state = this.model1.state;
+      }
+      if (this.model1.supportBanAppealState) {
+        params.supportBanAppealState = this.model1.supportBanAppealState;
       }
       // 假数据模式：本地过滤 + 分页，不请求后端
       if (USE_MOCK) {

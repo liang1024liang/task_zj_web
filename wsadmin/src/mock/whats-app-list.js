@@ -44,6 +44,8 @@ const ONLINE_STATES = ['online', 'online', 'online', 'offline', 'disabled']
 const SCREEN_STATES = ['screen_on', 'screen_on', 'screen_off']
 const LOAD_STATES = ['idle', 'busy', 'cooldown', 'offline']
 const MODULE_STATES = ['ready', 'ready', 'offline']
+const WA_STATES = ['foreground', 'background', '']
+const BAN_APPEAL_STATES = ['UNBANNED', 'UNBANNED', 'IN_REVIEW', 'PERMANENT_BAN', '']
 const MODELS = ['Redmi Note 12', 'iPhone 14', 'Samsung S23', 'Pixel 7', 'OPPO A57', 'vivo Y36']
 const ACTIONS = ['消息发送', '群聊管理', '联系人同步', '自动化任务']
 const GROUPS = ['华东组', '海外一组', '拉美组', '测试组']
@@ -81,6 +83,9 @@ export function createMockList(total = 46) {
       appVersionName: 'v' + (2 + Math.floor(rand() * 3)) + '.' + Math.floor(rand() * 20) + '.' + Math.floor(rand() * 9),
       moduleVersion: 'm' + (1 + Math.floor(rand() * 2)) + '.' + Math.floor(rand() * 15) + '.' + Math.floor(rand() * 9),
       moduleState: MODULE_STATES[Math.floor(rand() * MODULE_STATES.length)],
+      phone: '+55 11 9' + String(1000 + Math.floor(rand() * 8999)) + '-' + String(1000 + Math.floor(rand() * 8999)),
+      state: WA_STATES[Math.floor(rand() * WA_STATES.length)],
+      supportBanAppealState: BAN_APPEAL_STATES[Math.floor(rand() * BAN_APPEAL_STATES.length)],
       supportedActions: ACTIONS[Math.floor(rand() * ACTIONS.length)],
       disconnectedAtMs: offline ? now - Math.floor(rand() * 30 * 24 * 3600 * 1000) : 0,
       staff_no: rand() > 0.5 ? 'S' + (100 + Math.floor(rand() * 800)) : '',
@@ -153,6 +158,12 @@ export function filterMockList(params = {}) {
   }
   if (params.moduleState) {
     list = list.filter(item => item.moduleState === params.moduleState);
+  }
+  if (params.state) {
+    list = list.filter(item => item.state === params.state);
+  }
+  if (params.supportBanAppealState) {
+    list = list.filter(item => item.supportBanAppealState === params.supportBanAppealState);
   }
 
   const total = list.length;

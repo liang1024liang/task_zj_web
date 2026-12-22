@@ -157,7 +157,7 @@
                       @change="normalizeMinOne('interval_time', $event)"
                       @blur="handleKeyUp"
                     />
-                     <span class="wtf2_unit" style="color: #f56c6c;font-weight: bold;">秒</span>
+                     <span class="wtf2_unit" style="color: #f56c6c;font-weight: bold;">分钟</span>
                   </div>
                   <!-- <div class="wtf2_stepper" v-if="!isFastMode">
                     <el-input-number
