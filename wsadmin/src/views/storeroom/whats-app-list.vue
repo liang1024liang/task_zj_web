@@ -57,18 +57,28 @@
                 <i v-else :class="item.icon" />
               </span>
               <div class="stat_info">
+                <span class="stat_num"><odometer-num :value="item.num" :animate="statAnimated" /></span>
+                <span class="stat_title">{{ item.name }}</span>
+              </div>
+              <div class="stat_today_block" :style="{ color: statThemeColor(item.theme) }">
+                <small>今日新增</small>
+                <strong><span class="stat_plus">↑</span><odometer-num :value="todayPortList[idx] ? todayPortList[idx].num : 0" :animate="statAnimated" :height="22" :font-size="18" /></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 封号 / 申诉四项（同一统计接口返回），单独一排 -->
+        <div class="stat_grid_fused stat_grid_sub">
+          <div v-for="item in banPortList" :key="item.key" class="stat_item">
+            <div class="stat_card is-sub" :class="'is-' + item.theme">
+              <span class="stat_icon">
+                <i v-if="loadingPort" class="el-icon-loading" />
+                <i v-else :class="item.icon" />
+              </span>
+              <div class="stat_info">
                 <span class="stat_num"><odometer-num :value="item.num" :animate="statAnimated" :height="32" :font-size="27" /></span>
                 <span class="stat_title">{{ item.name }}</span>
-                <!-- 今日新增：从右侧竖块改为标题下方内联小字 -->
-                <span class="stat_today_inline" :style="{ color: statThemeColor(item.theme) }">
-                  今日新增
-                  <b><span class="stat_plus">↑</span><odometer-num :value="todayPortList[idx] ? todayPortList[idx].num : 0" :animate="statAnimated" :height="14" :font-size="12" /></b>
-                </span>
-              </div>
-              <!-- 右侧：封号/申诉数，与左侧卡一对一 -->
-              <div v-if="item.subKey" class="stat_sub" :class="'sc-' + item.subTheme">
-                <span class="sub_num"><odometer-num :value="getSubNum(item.subKey)" :animate="statAnimated" :height="23" :font-size="20" /></span>
-                <span class="sub_lab"><i class="sub_dot" />{{ item.subLabel }}</span>
               </div>
             </div>
           </div>
@@ -765,12 +775,20 @@ export default {
       ]
     },
     allPortList() {
-      // subKey：右侧封号/申诉数取自统计接口的哪个字段，subTheme 决定其颜色
       return [
-        { name: this.$t('账号总数'), num: 0, icon: 'el-icon-s-data', theme: 'blue', subKey: 'banned_num', subLabel: '已封号', subTheme: 'red' },
-        { name: this.$t('在线账号'), num: 0, icon: 'el-icon-connection', theme: 'cyan', subKey: 'no_login_num', subLabel: '未登录空号', subTheme: 'gray' },
-        { name: this.$t('可用账号'), num: 0, icon: 'el-icon-circle-check', theme: 'green', subKey: 'unbanned_num', subLabel: '已解封恢复', subTheme: 'green' },
-        { name: this.$t('离线账号'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray', subKey: 'in_review_num', subLabel: '申请解封中', subTheme: 'orange' }
+        { name: this.$t('账号总数'), num: 0, icon: 'el-icon-s-data', theme: 'blue' },
+        { name: this.$t('在线账号'), num: 0, icon: 'el-icon-connection', theme: 'cyan' },
+        { name: this.$t('可用账号'), num: 0, icon: 'el-icon-circle-check', theme: 'green' },
+        { name: this.$t('离线账号'), num: 0, icon: 'el-icon-remove-outline', theme: 'gray' }
+      ]
+    },
+    // 封号/申诉四项：key 与后端 json tag 一致，数值来自 subStatNum
+    banPortList() {
+      return [
+        { key: 'banned_num', name: '已封号', num: this.subStatNum.banned_num, icon: 'el-icon-circle-close', theme: 'red' },
+        { key: 'in_review_num', name: '申请解封中', num: this.subStatNum.in_review_num, icon: 'el-icon-time', theme: 'orange' },
+        { key: 'unbanned_num', name: '已解封恢复', num: this.subStatNum.unbanned_num, icon: 'el-icon-refresh-left', theme: 'green' },
+        { key: 'no_login_num', name: '未登录空号', num: this.subStatNum.no_login_num, icon: 'el-icon-user', theme: 'gray' }
       ]
     },
     // 今日新增：文案在上面四项基础上前面加「今日新增」，图标/配色与上面一一对应
@@ -1116,10 +1134,6 @@ export default {
     },
     formatNum(num) {
       return (Number(num) || 0).toLocaleString('en-US');
-    },
-    // 取右侧封号/申诉数，字段缺失时显示 0
-    getSubNum(key) {
-      return (this.subStatNum && Number(this.subStatNum[key])) || 0;
     },
     // 型号 -> 品牌大类：先用后端 cnName/brand，没有再按型号前缀 dict 归类
     getBrandName(name, rawItem) {
@@ -1512,6 +1526,13 @@ export default {
   gap: 14px;
   align-items: stretch;
 }
+// 第二排：封号/申诉四项，比第一排矮一点，无「今日新增」块
+.stat_grid_sub {
+  margin-top: 14px;
+  .stat_card {
+    height: 72px;
+  }
+}
 @media (max-width: 1100px) {
   .stat_grid_fused { flex-wrap: wrap; }
   .stat_grid_fused .stat_item { flex: 1 1 46%; }
@@ -1519,69 +1540,37 @@ export default {
 @media (max-width: 640px) {
   .stat_grid_fused .stat_item { flex: 1 1 100%; }
 }
-// 今日新增：标题下方内联小字（原右侧竖块）
-.stat_today_inline {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-  b {
-    display: inline-flex;
-    align-items: center;
-    font-weight: 700;
-  }
-  .stat_plus { font-size: 10px; vertical-align: 0; margin-right: 1px; }
-}
-
-// 右侧封号/申诉数：竖线与左侧主信息分开，不参与压缩
-.stat_sub {
+.stat_today_block {
   flex: none;
-  min-width: 62px;
-  margin-left: 10px;
-  padding-left: 13px;
-  border-left: 1px solid #eef1f7;
   text-align: right;
+  border-left: 1px solid #eef1f7;
+  padding-left: 14px;
+  margin-left: 14px;
   align-self: center;
-  .sub_num {
+  // 整块跟随左边图标主题色：颜色由模板内联绑定（statThemeColor），小字/数值统一继承
+  color: var(--stat-color, #3b6cf6);
+  small {
     display: block;
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 23px;
-    color: var(--sub-color, #f56c6c);
-  }
-  .sub_lab {
-    display: block;
-    margin-top: 2px;
-    font-size: 11px;
-    line-height: 13px;
-    color: #8b99b3;
+    font-size: 11.5px;
+    color: inherit;
+    opacity: .72;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
     white-space: nowrap;
   }
-  .sub_dot {
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    margin-right: 4px;
-    border-radius: 50%;
-    vertical-align: 1px;
-    background: var(--sub-color, #f56c6c);
+  strong {
+    display: inline-flex;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 22px;
+    color: inherit;
+    white-space: nowrap;
   }
-  &.sc-red    { --sub-color: #f56c6c; }
-  &.sc-gray   { --sub-color: #7a88a3; }
-  &.sc-green  { --sub-color: #12b76a; }
-  &.sc-orange { --sub-color: #ff8f09; }
-}
-// OdometerNum 在 scoped 子组件内，右侧数字也需显式继承主题色
-.stat_sub ::v-deep .odo_num,
-.stat_sub ::v-deep .odo_cell {
-  color: inherit;
 }
 // OdometerNum 在 scoped 子组件内，需显式继承父级主题色（写在顶层，避免嵌套 ::v-deep 导致编译/HMR 异常）
-.stat_today_inline ::v-deep .odo_num,
-.stat_today_inline ::v-deep .odo_cell {
+.stat_today_block ::v-deep .odo_num,
+.stat_today_block ::v-deep .odo_cell {
   color: inherit;
 }
 .stat_plus { margin-right: 2px; font-size: 13px; line-height: 1; color: inherit; vertical-align: 2px; }
@@ -1610,6 +1599,8 @@ export default {
   &.is-green { --stat-color: #12b76a; --stat-bg: #e8f9f1; --stat-border: #b9e8cf; }
   &.is-cyan  { --stat-color: #159bb2; --stat-bg: #e8f8fb; --stat-border: #b5e3ec; }
   &.is-gray  { --stat-color: #7a88a3; --stat-bg: #f1f4f9; --stat-border: #d3dae6; }
+  &.is-red   { --stat-color: #f56c6c; --stat-bg: #fff1f1; --stat-border: #ffd4d4; }
+  &.is-orange { --stat-color: #ff8f09; --stat-bg: #fff5e8; --stat-border: #ffe0b8; }
 }
 
 // 圆形图标（方案A）
@@ -1632,14 +1623,13 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   min-width: 0;
 }
 
 .stat_num {
   display: block;
-  font-size: 27px;
-  line-height: 32px;
+  font-size: 28px;
+  line-height: 34px;
   font-weight: 600;
   color: #1f2b45;
   font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
