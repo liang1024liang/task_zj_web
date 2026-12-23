@@ -357,7 +357,7 @@
             <u-table-column label="WS状态" width="140" prop="state">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,7)">
-                  <span :class="[model1.state?'dropdown_title':'']" style="color:#909399">WS状态
+                  <span :class="[model1.state?'dropdown_title':'']" style="color:#909399">WS运行状态
                     <i class="el-icon-arrow-down el-icon--right" />
                   </span>
                   <el-dropdown-menu slot="dropdown">
@@ -441,7 +441,7 @@
                 </el-tag>
               </template>
             </u-table-column>
-            <u-table-column label="WS状态" min-width="100" prop="wsStatus">
+            <!-- <u-table-column label="WS状态" min-width="100" prop="wsStatus">
               <template slot="header">
                 <el-dropdown size="medium " trigger="click" @command="(command) => handleNewwork(command,5)">
                   <span :class="[model1.wsStatus?'dropdown_title':'']" style="color:#909399">WS状态
@@ -463,7 +463,7 @@
                   {{ getOptionLabel(wsStatusList, getRowWsStatus(scope.row)) }}
                 </el-tag>
               </template>
-            </u-table-column>
+            </u-table-column> -->
             <u-table-column label="WS版本" prop="appVersionName" min-width="110" align="center" header-align="left">
               <template slot="header">
                 <span class="col_header">
