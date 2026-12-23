@@ -65,10 +65,16 @@
             <odometer-num :value="item.num" :animate="statAnimated" :height="26" :font-size="26" />
           </b>
           <span>{{ item.name }}</span>
+          <!-- 今日新增：从右侧竖块改为标题下方内联小字 -->
+          <span class="dash_today_inline" :class="'is-' + item.theme">
+            今日新增
+            <b><span class="dash_today_arrow">↑</span><odometer-num :value="item.todayNum" :animate="statAnimated" :height="14" :font-size="12" /></b>
+          </span>
         </div>
-        <div class="dash_today_block" :class="'is-' + item.theme">
-          <small>今日新增</small>
-          <strong><span class="dash_today_arrow">↑</span><odometer-num :value="item.todayNum" :animate="statAnimated" :height="21" :font-size="17" /></strong>
+        <!-- 右侧：封号/申诉数，与左侧卡一对一 -->
+        <div v-if="item.subLabel" class="dash_sub" :class="'sc-' + item.subTheme">
+          <span class="sub_num"><odometer-num :value="item.subNum" :animate="statAnimated" :height="23" :font-size="20" /></span>
+          <span class="sub_lab"><i class="sub_dot" />{{ item.subLabel }}</span>
         </div>
       </div>
     </div>
@@ -212,11 +218,12 @@ export default {
       // 数字滚动动画只在首次播放
       statAnimated: true,
       // 统计卡：与「账号管理」页面上方四个数字保持一致
+      // subKey：右侧封号/申诉数取自 getwaport 的哪个字段，subTheme 决定其颜色
       statList: [
-        { key: 'device', name: '账号总数', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-s-data', theme: 'blue' },
-        { key: 'online', name: '在线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-connection', theme: 'cyan' },
-        { key: 'least', name: '可用账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-circle-check', theme: 'green' },
-        { key: 'offline', name: '离线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-remove-outline', theme: 'gray' }
+        { key: 'device', name: '账号总数', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-s-data', theme: 'blue', subKey: 'banned_num', subLabel: '已封号', subTheme: 'red', subNum: 0 },
+        { key: 'online', name: '在线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-connection', theme: 'cyan', subKey: 'no_login_num', subLabel: '未登录空号', subTheme: 'gray', subNum: 0 },
+        { key: 'least', name: '可用账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-circle-check', theme: 'green', subKey: 'unbanned_num', subLabel: '已解封恢复', subTheme: 'green', subNum: 0 },
+        { key: 'offline', name: '离线账号', num: 0, todayNum: 0, hasToday: false, icon: 'el-icon-remove-outline', theme: 'gray', subKey: 'in_review_num', subLabel: '申请解封中', subTheme: 'orange', subNum: 0 }
       ],
       // 账号在线分布（与统计卡同源，来自 getwaport）
       accountStat: {
@@ -407,10 +414,18 @@ export default {
         const tOnline = pickToday('today_online_num', 'new_online_num')
         const tLeast = pickToday('today_least_num', 'new_least_num')
         const tOffline = pickToday('today_offline_num', 'new_offline_num')
-        this.$set(this.statList, 0, { ...this.statList[0], num: device, todayNum: tDevice.num, hasToday: tDevice.has })
-        this.$set(this.statList, 1, { ...this.statList[1], num: online, todayNum: tOnline.num, hasToday: tOnline.has })
-        this.$set(this.statList, 2, { ...this.statList[2], num: least, todayNum: tLeast.num, hasToday: tLeast.has })
-        this.$set(this.statList, 3, { ...this.statList[3], num: offline, todayNum: tOffline.num, hasToday: tOffline.has })
+        // 封号/申诉四项：字段名与后端 json tag 一致，缺字段时兜底 0
+        const sub = {
+          unbanned_num: Number(port.unbanned_num) || 0, // 已解封恢复
+          in_review_num: Number(port.in_review_num) || 0, // 申请解封中
+          banned_num: Number(port.banned_num) || 0, // 已封号
+          no_login_num: Number(port.no_login_num) || 0 // 未登录空号
+        }
+        const withSub = (item) => ({ ...item, subNum: sub[item.subKey] || 0 })
+        this.$set(this.statList, 0, { ...withSub(this.statList[0]), num: device, todayNum: tDevice.num, hasToday: tDevice.has })
+        this.$set(this.statList, 1, { ...withSub(this.statList[1]), num: online, todayNum: tOnline.num, hasToday: tOnline.has })
+        this.$set(this.statList, 2, { ...withSub(this.statList[2]), num: least, todayNum: tLeast.num, hasToday: tLeast.has })
+        this.$set(this.statList, 3, { ...withSub(this.statList[3]), num: offline, todayNum: tOffline.num, hasToday: tOffline.has })
         // 环形图同步使用同一份数据
         this.accountStat = { online, least, offline }
         this.lastUpdatedAt = new Date()
@@ -734,11 +749,13 @@ export default {
 }
 
 .dash_stat_info {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 
-  b {
+  // 只作用于主数字，避免命中今日新增小字里的 b
+  > .dash_stat_num {
     font-size: 26px;
     font-weight: 600;
     line-height: 1.2;
@@ -746,8 +763,8 @@ export default {
     font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   }
 
-  // 只作用于标题，避免命中数字滚动组件内部的 span
-  > span {
+  // 只作用于标题，避免命中数字滚动组件内部的 span 与今日新增小字
+  > span:not(.dash_today_inline) {
     margin-top: 4px;
     font-size: 12.5px;
     color: var(--ink-2);
@@ -770,46 +787,77 @@ export default {
   color: var(--ok);
 }
 
-// 今日新增靠右竖排成块：颜色跟左边图标同主题色
-.dash_today_block {
+// 今日新增：标题下方内联小字（原右侧竖块），颜色跟左边图标同主题色
+.dash_today_inline {
   &.is-blue  { --stat-color: #3b6cf6; }
   &.is-cyan  { --stat-color: #159bb2; }
   &.is-green { --stat-color: #12b76a; }
   &.is-gray  { --stat-color: #7a88a3; }
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--stat-color, #3b6cf6);
+  b {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 700;
+  }
+}
+.dash_today_inline ::v-deep .odo_num,
+.dash_today_inline ::v-deep .odo_cell { color: inherit; }
+
+// 右侧封号/申诉数：竖线与左侧主信息分开，不参与压缩
+.dash_sub {
   flex: none;
-  margin-left: auto;
-  padding-left: 14px;
+  min-width: 62px;
+  margin-left: 10px;
+  padding-left: 13px;
   border-left: 1px solid #eef1f7;
   text-align: right;
   align-self: center;
-  color: var(--stat-color, #3b6cf6);
-  small {
+  .sub_num {
     display: block;
-    font-size: 10.5px;
-    letter-spacing: 1px;
-    color: inherit;
-    opacity: .72;
-    margin-bottom: 3px;
-    white-space: nowrap;
-  }
-  strong {
-    display: inline-flex;
-    align-items: center;
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 700;
-    line-height: 21px;
-    color: inherit;
+    line-height: 23px;
+    color: var(--sub-color, #f56c6c);
+    font-family: 'DIN Alternate', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  }
+  .sub_lab {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 13px;
+    color: var(--ink-3, #8b99b3);
     white-space: nowrap;
   }
+  .sub_dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 4px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: var(--sub-color, #f56c6c);
+  }
+  &.sc-red    { --sub-color: #f56c6c; }
+  &.sc-gray   { --sub-color: #7a88a3; }
+  &.sc-green  { --sub-color: #12b76a; }
+  &.sc-orange { --sub-color: #ff8f09; }
 }
-.dash_today_block ::v-deep .odo_num,
-.dash_today_block ::v-deep .odo_cell { color: inherit; }
+.dash_sub ::v-deep .odo_num,
+.dash_sub ::v-deep .odo_cell { color: inherit; }
+
 .dash_today_arrow {
   margin-right: 2px;
-  font-size: 12px;
+  font-size: 10px;
   line-height: 1;
   color: inherit;
-  vertical-align: 2px;
+  vertical-align: 0;
 }
 
 /* ================= 卡片通用 ================= */

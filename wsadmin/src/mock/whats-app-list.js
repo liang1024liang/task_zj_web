@@ -45,7 +45,7 @@ const SCREEN_STATES = ['screen_on', 'screen_on', 'screen_off']
 const LOAD_STATES = ['idle', 'busy', 'cooldown', 'offline']
 const MODULE_STATES = ['ready', 'ready', 'offline']
 const WA_STATES = ['foreground', 'background', '']
-const BAN_APPEAL_STATES = ['UNBANNED', 'UNBANNED', 'IN_REVIEW', 'PERMANENT_BAN', '']
+const BAN_APPEAL_STATES = ['UNBANNED', 'UNBANNED', 'IN_REVIEW', 'PERMANENT_BAN', 'BannedNum', '']
 const MODELS = ['Redmi Note 12', 'iPhone 14', 'Samsung S23', 'Pixel 7', 'OPPO A57', 'vivo Y36']
 const ACTIONS = ['消息发送', '群聊管理', '联系人同步', '自动化任务']
 const GROUPS = ['华东组', '海外一组', '拉美组', '测试组']
@@ -120,7 +120,12 @@ export function createMockPort() {
     today_device_num: 12,
     today_online_num: 8,
     today_least_num: 3,
-    today_offline_num: 4
+    today_offline_num: 4,
+    // 封号/申诉四项
+    unbanned_num: 1020,
+    in_review_num: 120,
+    banned_num: 180,
+    no_login_num: 64
   };
 }
 
