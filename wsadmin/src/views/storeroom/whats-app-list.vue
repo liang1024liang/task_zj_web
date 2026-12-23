@@ -745,7 +745,7 @@ export default {
         { value: 'UNBANNED', label: '正常', type: 'success' },
         { value: 'IN_REVIEW', label: '申诉审核中', type: 'warning' },
         { value: 'PERMANENT_BAN', label: '永久封禁', type: 'danger' },
-        { value: 'BannedNum', label: '已封号', type: 'danger' }
+        { value: 'BANNED', label: '已封号', type: 'danger' }
       ]
     },
     // 模块id：ws个人 / ws商业（筛选时传 moduleId）
