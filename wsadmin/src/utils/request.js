@@ -6,17 +6,18 @@ import { getToken } from '@/utils/auth'
 
 /**
  * ---------------------------
- * ① 动态构建 BaseURL
+ * ① BaseURL：全环境统一走同源 /api
  * ---------------------------
+ * 开发环境由 vue.config.js 的 devServer.proxy 转发到后端；
+ * 生产环境由部署用的 Nginx 将 /api/ 反代到后端（见 wsadmin/nginx.conf，剥掉 /api 前缀）。
  *
- * 开发环境：
- *     baseUrl = /api   （浏览器只看到 /api，实际由 devServer.proxy 转发）
- *
- * 生产环境：
- *     baseUrl = 真实后端地址（直接请求，不走代理）
- *
+ * 为什么不直连后端 IP:端口：页面与后端不同源时，浏览器会在每个
+ * 非简单请求（POST + JSON / 带自定义 Header）前自动发一条 OPTIONS
+ * CORS 预检。预检没有请求体、不进业务逻辑，但会被误看成“同一接口
+ * 请求了两次”。改走同源后浏览器不再发预检，一个接口只剩一条
+ * 真实 POST，这类误判从源头消失。
  */
-const baseUrl = process.env.NODE_ENV === 'production' ? `${process.env.VUE_APP_BASE_PATH}${process.env.VUE_APP_SERVER_PORT ? ':' + process.env.VUE_APP_SERVER_PORT : ''}` : '/api'
+const baseUrl = '/api'
 
 // 创建独立实例，不污染全局 axios
 const service = axios.create({
