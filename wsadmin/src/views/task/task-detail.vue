@@ -23,6 +23,9 @@
           <el-input v-model="task_name" clearable :placeholder="$t('sys_l006')" />
         </el-form-item>
         <el-form-item>
+          <el-input v-model="phone" clearable placeholder="请输入手机号" />
+        </el-form-item>
+        <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="getDetailList(1)">{{ $t('sys_c002') }}</el-button>
           <el-button icon="el-icon-refresh-right" @click="restQuery">{{ $t('sys_c049') }}</el-button>
         </el-form-item>
@@ -50,7 +53,12 @@
       >
         <u-table-column type="selection" width="55" />
         <u-table-column type="index" :label="$t('sys_g020')" width="60" />
-        <u-table-column prop="deviceId" :label="$t('sys_g027')" min-width="140" />
+        <u-table-column prop="deviceId" :label="$t('sys_g027')+'ID'" min-width="140" />
+        <u-table-column prop="phone" label="手机号" minWidth="100">
+          <template slot-scope="scope">
+            {{ scope.row.phone||"-" }}
+          </template>
+        </u-table-column>
         <!-- <u-table-column prop="status" :label="$t('sys_c022')" min-width="100">
           <template slot="header">
             <el-dropdown trigger="click" size="medium " @command="(command) => handleNewwork(command,1)">
@@ -178,6 +186,7 @@ import Clipboard from 'clipboard';
         pageOption: resetPage(),
         task_name: '',
         task_id: '',
+        phone: '',
         task_config: '',
         copayConent: '',
         sucess_num: '',
@@ -261,6 +270,7 @@ import Clipboard from 'clipboard';
       restQuery() {
         this.ac_status = '';
         this.status = '';
+        this.phone = '';
         this.task_name = '';
         this.sucess_num = '';
         this.read_rate = '';
@@ -303,6 +313,7 @@ import Clipboard from 'clipboard';
           limit: this.pageData.limit,
           account: this.task_name,
           task_id: this.task_id,
+          phone: this.phone,
           account_status: this.ac_status || -1,
           status: this.status || -1,
           sort: this.sort
