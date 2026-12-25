@@ -99,7 +99,7 @@
             </el-table-column>
             <el-table-column fixed="right" :label="$t('sys_c010')" width="280">
                 <template slot-scope="scope">
-                    <el-button :disabled="checkIdArry.length>0" type="primary" size="small" @click="jumpCreatTask(scope.row,1)">{{ $t('sys_c077') }}</el-button>
+                    <el-button :disabled="checkIdArry.length>0" type="primary" size="small" @click.stop="jumpCreatTask(scope.row,1)">{{ $t('sys_c077') }}</el-button>
                     <el-button :disabled="checkIdArry.length>0" type="primary" size="mini" @click.stop="goTaskDetail(scope.row)">{{ $t('sys_c078') }}</el-button>
                     <el-button @click.stop type="text" size="mini">
                         <el-dropdown @command="(command)=>{handleCommand(scope.row,command)}" trigger="click">

@@ -307,7 +307,7 @@
               <div class="wtf2_kv"><span>预计耗时</span><b class="big">{{ estimateDuration }}</b></div>
             </div>
             <div class="wtf2_sum_fd">
-              <el-button class="wtf2_submit" type="primary" :loading="isLoading" @click="submitForm('taskForm')">开始群发</el-button>
+              <el-button class="wtf2_submit" type="primary" :loading="isLoading" :disabled="isLoading" @click="submitForm('taskForm')">开始群发</el-button>
               <el-button class="wtf2_cancel" @click="handleCancel">{{ $t('sys_c023') }}</el-button>
             </div>
           </div>
@@ -322,7 +322,7 @@
         <!-- 弹窗形态：右侧概览栏已含操作按钮，无需额外底栏 -->
       <div class="wtf2_footer" v-if="false">
         <el-button class="wtf2_cancel" @click="handleCancel">{{ $t('sys_c023') }}</el-button>
-        <el-button class="wtf2_submit" type="primary" :loading="isLoading" @click="submitForm('taskForm')">开始群发</el-button>
+        <el-button class="wtf2_submit" type="primary" :loading="isLoading" :disabled="isLoading" @click="submitForm('taskForm')">开始群发</el-button>
       </div>
     </el-form>
 
@@ -425,6 +425,9 @@ export default {
       isUpload: false,
       showLink: false,
       isLoading: false,
+      // 创建任务幂等键：同一次提交（含网络失败后的重试）复用同一个，
+      // 表单内容变更或创建成功后清空、下次提交重新生成。见 submitForm。
+      submitIdempotencyKey: '',
       showSource: false,
       childMess: {
         check: false,
@@ -705,8 +708,15 @@ export default {
       this.taskForm.cpicture = url
     },
     submitForm(formName) {
+      // 防重入：校验与请求期间 isLoading 为 true 时直接拦截，
+      //避免快速连点/双击触发两次 addsendmsgtask。
+      if (this.isLoading) return
+      this.isLoading = true
       this.$refs[formName].validate((valid) => {
-        if (!valid) return false
+        if (!valid) {
+          this.isLoading = false
+          return false
+        }
         const materialItem = this.taskForm.materialData.map(item => {
           if (item.type === 7) {
             return { ...item, content: JSON.stringify(item.content) }
@@ -733,11 +743,24 @@ export default {
         if (this.isFastMode) {
           delete params.interval_time
         }
-        this.isLoading = true
+        // 幂等键：同一次提交复用，网络失败后点重试仍用同一个 key，
+        // 后端按 key 判重可避免“请求实际已成功、前端以为失败又重发”建两个任务。
+        // 注意：浏览器发出的 OPTIONS 预检没有 body、也不会进业务逻辑，
+        // 若后端日志里把 OPTIONS 与 POST 合在一起计数也会误报两次。
+        if (!this.submitIdempotencyKey) {
+          const rand = Math.random().toString(36).slice(2, 10)
+          this.submitIdempotencyKey = `task-${Date.now()}-${rand}`
+        }
+        params.idempotency_key = this.submitIdempotencyKey
         addsendmsgtask(params).then(res => {
-          this.isLoading = false
           if (res.code != 0) return
+          this.submitIdempotencyKey = ''
           this.$emit('success')
+        }).catch(() => {
+          // 请求层异常（含超时）时保留幂等键，复用同 key 重试；
+          // 若后端实际已落库，重发同 key 应返回首次结果而非新建。
+        }).finally(() => {
+          this.isLoading = false
         })
       })
     },
