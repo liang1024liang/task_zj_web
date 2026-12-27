@@ -84,6 +84,21 @@
             {{ scope.row.arrived_num||"-" }}
           </template>
         </u-table-column>
+        <u-table-column prop="execution_time" label="任务执行时间" min-width="160">
+          <template slot-scope="scope">
+            {{ scope.row.execution_time > 0 ? $baseFun.resetTime(scope.row.execution_time * 1000) : "-" }}
+          </template>
+        </u-table-column>
+        <u-table-column prop="execution_num" label="任务数量" min-width="100">
+          <template slot-scope="scope">
+            {{ scope.row.execution_num || "-" }}
+          </template>
+        </u-table-column>
+        <u-table-column prop="task_err_num" label="任务错误次数" min-width="120">
+          <template slot-scope="scope">
+            {{ scope.row.task_err_num || "-" }}
+          </template>
+        </u-table-column>
         <u-table-column prop="read_rate" sortable="read_rate" :label="$t('sys_g081')" min-width="100">
           <template slot-scope="scope">
             {{ (scope.row.read_rate*100).toFixed(2) || 0 }}%
