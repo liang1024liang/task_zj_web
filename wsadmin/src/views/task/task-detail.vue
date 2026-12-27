@@ -326,7 +326,7 @@ import Clipboard from 'clipboard';
         const params = {
           page: num || this.pageData.page,
           limit: this.pageData.limit,
-          account: this.task_name,
+          deviceId: this.task_name,
           task_id: this.task_id,
           phone: this.phone,
           account_status: this.ac_status || -1,
