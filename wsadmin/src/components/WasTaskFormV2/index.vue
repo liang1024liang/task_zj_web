@@ -151,11 +151,10 @@
                   <div class="wtf2_stepper" v-if="!isFastMode">
                     <el-input-number
                       v-model="taskForm.interval_time"
-                      :min="1"
+                      :min="30"
                       controls-position="right"
                       style="width: 132px;"
-                      @change="normalizeMinOne('interval_time', $event)"
-                      @blur="handleKeyUp"
+                      @change="normalizeMinThirty('interval_time', $event)"
                     />
                      <span class="wtf2_unit" style="color: #f56c6c;font-weight: bold;">分钟</span>
                   </div>
@@ -443,7 +442,7 @@ export default {
         data_pack_id: '',
         cpicture: '',
         group_type: 1,
-        interval_time:10,
+        interval_time:30,
         materialData: []
       },
       linkForm: {
@@ -491,7 +490,7 @@ export default {
       }
       const accounts = Number(this.totalNum) || 1
       // interval_time 单位为秒
-      const interval = Number(this.taskForm.interval_time) || 1
+      const interval = Math.max(30, Number(this.taskForm.interval_time) || 30)
       const messagesPerAccount = Math.ceil(total / accounts)
       const totalSeconds = messagesPerAccount * interval
       const h = Math.floor(totalSeconds / 3600)
@@ -564,7 +563,8 @@ export default {
       this.taskForm.send_type = taskConfig.group_type
       this.taskForm.min_time = taskConfig.sleep1_num
       this.taskForm.max_time = taskConfig.sleep2_num
-      this.taskForm.interval_time = config.interval_time
+      const interval = Number(config.interval_time)
+      this.taskForm.interval_time = Number.isFinite(interval) && interval >= 30 ? interval : 30
       // 编辑场景回显选中的设备分组与 WS 数据包
       if (taskConfig.group_id) {
         this.taskForm.group_id = taskConfig.group_id
@@ -617,6 +617,10 @@ export default {
     normalizeMinOne(field, value) {
       const number = Number(value)
       this.$set(this.taskForm, field, Number.isFinite(number) && number >= 1 ? number : 1)
+    },
+    normalizeMinThirty(field, value) {
+      const number = Number(value)
+      this.$set(this.taskForm, field, Number.isFinite(number) && number >= 30 ? number : 30)
     },
     getHeaderRows(headerScope) {
       if (!headerScope || !headerScope.store || !headerScope.store.states) return []
@@ -723,12 +727,14 @@ export default {
           }
           return item
         })
+        // interval_time 小于 30 按 30 处理，不设上限
+        const intervalTime = Math.max(30, Number(this.taskForm.interval_time) || 30)
         const params = {
           config_str: JSON.stringify({
             name: this.taskForm.task_name,
             send_type: this.taskForm.group_type,
             send_num: this.taskForm.group1_num,
-            interval_time: this.taskForm.interval_time,
+            interval_time: intervalTime,
             material_num: this.taskForm.materialData.length
           }),
           name: this.taskForm.task_name,
@@ -736,7 +742,7 @@ export default {
           data_pack_id: this.taskForm.data_pack_id,
           send_type: this.taskForm.group_type,
           send_num: this.taskForm.group1_num,
-          interval_time: this.taskForm.interval_time,
+          interval_time: intervalTime,
           material_list: materialItem
         }
         // 快打模式没有发送事件间隔
